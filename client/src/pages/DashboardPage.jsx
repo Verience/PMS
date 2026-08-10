@@ -130,6 +130,14 @@ export function DashboardPage() {
             >
               {parkingCount === 0 ? 'Start onboarding' : 'Open parking'}
             </Link>
+            {user?.role === 'admin' ? (
+              <Link
+                to="/admin/parking"
+                className="mt-3 inline-flex rounded-xl border border-secondary/40 px-4 py-2.5 font-ui text-sm font-semibold text-secondary no-underline"
+              >
+                Review queue
+              </Link>
+            ) : null}
           </div>
         </section>
       </div>

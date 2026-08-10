@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from '../auth/ProtectedRoute';
+import { AdminRoute } from '../auth/AdminRoute';
 import { AppLayout } from '../layouts/AppLayout';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { DashboardPage } from '../pages/DashboardPage';
@@ -8,6 +9,8 @@ import { NotFoundPage } from '../pages/NotFoundPage';
 import { ProfilePage } from '../pages/ProfilePage';
 import { ParkingListPage } from '../pages/ParkingListPage';
 import { ParkingOnboardingPage } from '../pages/ParkingOnboardingPage';
+import { AdminParkingQueuePage } from '../pages/AdminParkingQueuePage';
+import { AdminParkingDetailPage } from '../pages/AdminParkingDetailPage';
 import { HomeRedirect } from './HomeRedirect';
 
 export function AppRouter() {
@@ -32,6 +35,22 @@ export function AppRouter() {
         <Route
           path="/parking/:id/onboarding"
           element={<ParkingOnboardingPage />}
+        />
+        <Route
+          path="/admin/parking"
+          element={
+            <AdminRoute>
+              <AdminParkingQueuePage />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admin/parking/:id"
+          element={
+            <AdminRoute>
+              <AdminParkingDetailPage />
+            </AdminRoute>
+          }
         />
       </Route>
 

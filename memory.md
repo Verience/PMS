@@ -9,51 +9,47 @@ PARKAR PMS is the parking-owner / operator portal for the PARKAR marketplace. Ow
 
 ## Current Phase
 
-Phase 3 first slice complete — parking onboarding wizard (draft → under_review). Photos, map SDK, admin approval deferred.
+Phase 3.4 first slice complete — admin parking approval (`under_review` → `active` | `rejected`). Map SDK / photos / resubmit still deferred.
 
 ## Active Task
 
-None — parking onboarding first slice shipped (web + mobile + API).
+None — admin parking approval first slice shipped.
 
 ## Current Architecture
 
-- **Web:** `client/` — React + Vite + JSX; Tailwind v4; GSAP; parking list + onboarding wizard.
-- **Mobile:** `mobile/` — Expo SDK 54; parking list + onboarding (TouchableOpacity CTAs).
-- **Backend:** `server/` — Express; `/auth/*`, `/owners/me/profile`, `/parking/*`.
+- **Web:** `client/` — owner portal + role-gated `/admin/parking` review queue.
+- **Mobile:** `mobile/` — Expo owner companion (status/note only; no admin UI).
+- **Backend:** `server/` — `/auth/*`, `/owners/*`, `/parking/*`, `/admin/*`.
 
 ## Completed Work
 
-- Phase 1 foundation; Phase 2 auth OTP; owner profile.
-- 2026-07-23: Expo companion (SDK 54) + Bearer `sessionToken`.
-- 2026-07-23: Web + mobile UI polish.
-- 2026-07-23: Phase 3 parking onboarding — SQL `005`, `/parking` APIs, web/mobile wizards.
+- Phase 1–2: foundation, OTP auth, owner profile, UI polish.
+- 2026-07-23: Parking onboarding wizard (web + mobile).
+- 2026-07-23: Admin approve/reject — SQL `006`, `/admin/parking`, web queue.
 
 ## Feature Status
 
 | Feature | Status |
 |---------|--------|
-| Authentication / OTP | First slice (mock SMS); web cookie + mobile Bearer |
-| Owner profile | First slice (web + mobile; KYC/bank deferred) |
-| Web UI polish | Done |
-| Mobile UI polish | Done |
-| Parking registration | First slice (onboarding wizard; draft → under_review) |
+| Authentication / OTP | First slice (mock SMS) |
+| Owner profile | First slice (KYC/bank deferred) |
+| Parking registration | Onboarding wizard (draft → under_review) |
+| Admin parking approval | First slice (approve → active, reject + note) |
 
 ## Next Tasks
 
-1. Admin parking approval (`under_review` → `active`).
-2. Map SDK / photo uploads (deferred Phase 3 items).
-3. KYC/bank profile sub-slice when ready.
-4. Real SMS/OTP provider when founder chooses vendor.
+1. Map SDK / photo uploads (remaining Phase 3 deferrals).
+2. Owner resubmit after reject.
+3. KYC/bank profile; real SMS vendor when chosen.
+4. Phase 4 availability / management.
 
 ## Important Documentation Links
 
+- `documentation/features/admin-parking-approval.md`
 - `documentation/features/parking-registration.md`
-- `documentation/ui/design.md`
-- `mobile/README.md`
-- `documentation/features/authentication.md`
-- `documentation/features/owner-profile.md`
 - `documentation/Docs/missed-during-development.md`
+- `documentation/ui/design.md`
 
 ## Last Updated
 
-2026-07-23 (Phase 3 parking onboarding first slice)
+2026-07-23 (Phase 3.4 admin parking approval)

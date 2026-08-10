@@ -68,4 +68,4 @@ Web uses Tailwind v4 + GSAP. Mobile uses NativeWind + Reanimated for brand token
 
 ## Parking onboarding
 
-Same step model as web. Draft saves on Continue (`PATCH`); final Submit → `under_review`. See `documentation/features/parking-registration.md`.
+Same step model as web. Draft saves on Continue (`PATCH`); final Submit → `under_review`. After admin review, list shows `active` or `rejected` (+ review note). See `documentation/features/parking-registration.md` and `admin-parking-approval.md`.

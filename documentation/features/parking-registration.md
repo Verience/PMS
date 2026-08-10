@@ -2,18 +2,18 @@
 
 ## Status
 
-Active — Phase 3 first slice (guided onboarding wizard). Photos, map SDK, admin approval deferred.
+Active — Phase 3 onboarding wizard + admin approval (first slice). Photos and map SDK deferred.
 
 ## Purpose
 
-Let a signed-in owner register one or more parking locations through a **multi-step onboarding** experience, save drafts, and submit for review.
+Let a signed-in owner register one or more parking locations through a **multi-step onboarding** experience, save drafts, and submit for review. Admins approve or reject submitted listings.
 
 ## Users and Roles
 
 | User | Access |
 |------|--------|
-| Owner (authenticated) | Create/list/update own drafts; submit for review |
-| Admin | Out of scope this slice (approve/reject later) |
+| Owner (authenticated) | Create/list/update own drafts; submit for review; see status / reject note |
+| Admin | Approve / reject via `/admin` (see `admin-parking-approval.md`) |
 
 ## Scope
 
@@ -21,6 +21,7 @@ Let a signed-in owner register one or more parking locations through a **multi-s
 - Persist draft on each Continue (`onboarding_step` + fields)
 - List locations; resume incomplete onboarding
 - Submit: `draft` → `under_review`
+- Admin: `under_review` → `active` \| `rejected`
 - Web animated wizard + mobile wizard (same API)
 
 ## Out of Scope
@@ -28,7 +29,7 @@ Let a signed-in owner register one or more parking locations through a **multi-s
 - Map pin picker / Maps SDK
 - Photo uploads
 - Full amenities / ownership proof
-- Admin approve → `active`
+- Owner resubmit after reject (follow-up)
 - Availability engine (Phase 4)
 
 Tracked in `documentation/Docs/missed-during-development.md`.
@@ -41,6 +42,7 @@ Dashboard / Parking list
   → Step through wizard (PATCH each Continue)
   → Review → Submit (POST .../submit)
   → Status under_review
+  → Admin approve → active  (or reject → rejected)
 ```
 
 Resume: open `/parking/:id/onboarding` (web) or equivalent mobile route; jump to saved `onboardingStep`.
@@ -167,3 +169,4 @@ Resume: open `/parking/:id/onboarding` (web) or equivalent mobile route; jump to
 | Date | Change |
 |------|--------|
 | 2026-07-23 | First slice: onboarding wizard API + web/mobile UI |
+| 2026-07-23 | Linked admin approval; owner sees reviewNote |

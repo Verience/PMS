@@ -13,6 +13,7 @@ const { getDatabaseStatus } = require('./database');
 const { createAuthRouter } = require('./auth');
 const { createOwnersRouter } = require('./owners');
 const { createParkingRouter } = require('./parking');
+const { createAdminRouter } = require('./admin');
 
 function createApp() {
   const app = express();
@@ -65,6 +66,7 @@ function createApp() {
   app.use('/auth', createAuthRouter());
   app.use('/owners', createOwnersRouter());
   app.use('/parking', createParkingRouter());
+  app.use('/admin', createAdminRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);

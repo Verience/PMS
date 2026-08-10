@@ -125,6 +125,9 @@ function toPublicLocation(row) {
     closeTime: row.close_time,
     status: row.status,
     onboardingStep: row.onboarding_step,
+    reviewNote: row.review_note || null,
+    reviewedAt: row.reviewed_at || null,
+    reviewedBy: row.reviewed_by || null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

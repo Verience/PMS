@@ -23,7 +23,9 @@ Health check: http://localhost:3000/health
 | `npm start` | Start API |
 | `npm run db:sql` | Run numbered `sql/*.sql` files (except `000_`) against `DATABASE_URL` |
 | `npm run db:sql -- sql/000_create_database.sql --admin` | Create DB via SQL file (connects to `postgres`) |
-| `npm test` | Unit checks + auth API tests (API tests skip if DB down) |
+| `npm test` | Unit + auth + admin parking API tests (skip if DB down) |
+| `npm run test:admin` | Admin approve/reject smoke tests |
+
 
 ## SQL scripts
 
@@ -74,4 +76,4 @@ SQL: `sql/004_owner_profiles.sql`. KYC/bank deferred.
 
 ## Modules
 
-`auth`, `owners`, `parking`, `bookings`, `payments`, `notifications`, `reports`, `common`, `database`
+`auth`, `owners`, `parking`, `admin`, `bookings`, `payments`, `notifications`, `reports`, `common`, `database`

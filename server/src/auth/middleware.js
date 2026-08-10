@@ -48,8 +48,17 @@ function optionalAuth(req, _res, next) {
     .catch(next);
 }
 
+function requireAdmin(req, _res, next) {
+  if (!req.user || req.user.role !== 'admin') {
+    next(new AppError('FORBIDDEN', 'Admin access required.', 403));
+    return;
+  }
+  next();
+}
+
 module.exports = {
   readSessionToken,
   requireAuth,
   optionalAuth,
+  requireAdmin,
 };

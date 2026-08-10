@@ -8,9 +8,10 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "db:sql": "node scripts/run-sql.js",
-    "test": "node scripts/test/test-auth-unit.js && node scripts/test/test-parking-unit.js && node scripts/test/test-auth.js",
+    "test": "node scripts/test/test-auth-unit.js && node scripts/test/test-parking-unit.js && node scripts/test/test-auth.js && node scripts/test/test-admin-parking.js",
     "test:auth": "node scripts/test/test-auth.js",
-    "test:unit": "node scripts/test/test-auth-unit.js && node scripts/test/test-parking-unit.js"
+    "test:unit": "node scripts/test/test-auth-unit.js && node scripts/test/test-parking-unit.js",
+    "test:admin": "node scripts/test/test-admin-parking.js"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",

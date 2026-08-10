@@ -10,3 +10,9 @@ export {
   updateParkingLocation,
   submitParkingLocation,
 } from './parking';
+export {
+  listAdminParkingLocations,
+  getAdminParkingLocation,
+  approveAdminParkingLocation,
+  rejectAdminParkingLocation,
+} from './admin';

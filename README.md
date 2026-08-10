@@ -10,13 +10,13 @@ Owners register locations, set capacity and pricing, manage bookings and walk-in
 
 ## Status
 
-**Phase 3 — Parking onboarding** (first slice: draft → under_review)
+**Phase 3 — Parking onboarding + admin approval** (first slices)
 
 | Area | State |
 |------|--------|
-| Frontend | React + Vite + JSX; Tailwind v4 + GSAP; OTP login; parking list + onboarding (`client/`); Expo mobile (`mobile/`) |
-| Backend | Express + JS; `/auth/*`, `/owners/*`, `/parking/*`, logger, errors, `pg`, SQL files (`server/`) |
-| Auth / bookings / payments | Auth OTP + owner profile + parking draft/submit; bookings/payments later |
+| Frontend | React + Vite + JSX; Tailwind v4 + GSAP; OTP login; parking onboarding; admin review queue (`client/`); Expo mobile (`mobile/`) |
+| Backend | Express + JS; `/auth/*`, `/owners/*`, `/parking/*`, `/admin/*`, logger, errors, `pg`, SQL files (`server/`) |
+| Auth / bookings / payments | Auth OTP + owner profile + parking draft/submit + admin approve/reject; bookings/payments later |
 
 ---
 

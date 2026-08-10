@@ -59,6 +59,21 @@ export function AppLayout() {
             >
               Parking
             </NavLink>
+            {user?.role === 'admin' ? (
+              <NavLink
+                to="/admin/parking"
+                className={({ isActive }) =>
+                  [
+                    'rounded-lg px-3 py-2 font-ui text-sm font-medium no-underline transition',
+                    isActive
+                      ? 'bg-primary text-white'
+                      : 'text-surface/80 hover:bg-surface/10 hover:text-surface',
+                  ].join(' ')
+                }
+              >
+                Review
+              </NavLink>
+            ) : null}
             <NavLink
               to="/profile"
               className={({ isActive }) =>

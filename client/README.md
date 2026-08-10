@@ -30,10 +30,20 @@ API base URL must point at the running server (`VITE_API_BASE_URL`, default `htt
 | `/` | Redirect to login or dashboard |
 | `/login` | Mobile + OTP sign-in |
 | `/dashboard` | Protected home + API health |
+| `/parking` | Owner parking list |
+| `/parking/:id/onboarding` | Guided onboarding wizard |
+| `/admin/parking` | Admin review queue (`role=admin` only) |
+| `/admin/parking/:id` | Approve / reject detail |
 | `/profile` | Owner personal/business profile |
 | `*` | Not found |
 
 Auth uses httpOnly session cookie from the API (`credentials: 'include'`). In local/dev, OTP is mocked — use `DEV_OTP_FIXED` on the server or read the code from server logs.
+
+Promote a local admin (after SQL `006`):
+
+```sql
+UPDATE pms.users SET role = 'admin' WHERE phone = '+91XXXXXXXXXX';
+```
 
 ## API layer
 

@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS pms.users (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT users_phone_unique UNIQUE (phone),
-  CONSTRAINT users_role_check CHECK (role IN ('owner', 'manager', 'attendant', 'accountant')),
+  CONSTRAINT users_role_check CHECK (role IN ('owner', 'manager', 'attendant', 'accountant', 'admin')),
   CONSTRAINT users_status_check CHECK (status IN ('active', 'suspended'))
 );
 

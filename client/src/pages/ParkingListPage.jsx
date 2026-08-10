@@ -121,11 +121,16 @@ export function ParkingListPage() {
                         {loc.name || 'Untitled draft'}
                       </p>
                       <p className="mt-1 font-ui text-sm text-muted">
-                        Status: {loc.status.replace('_', ' ')}
+                        Status: {String(loc.status).replace(/_/g, ' ')}
                         {loc.status === 'draft'
                           ? ` · step ${loc.onboardingStep}/5`
                           : ''}
                       </p>
+                      {loc.status === 'rejected' && loc.reviewNote ? (
+                        <p className="mt-2 font-ui text-sm text-secondary-deep">
+                          Review note: {loc.reviewNote}
+                        </p>
+                      ) : null}
                     </div>
                     {loc.status === 'draft' ? (
                       <Link
@@ -136,7 +141,7 @@ export function ParkingListPage() {
                       </Link>
                     ) : (
                       <span className="rounded-full bg-surface-muted px-3 py-1 font-ui text-xs font-medium text-secondary">
-                        Under review
+                        {String(loc.status).replace(/_/g, ' ')}
                       </span>
                     )}
                   </div>

@@ -203,9 +203,23 @@ export function ParkingListScreen({ navigation }) {
                 <Text
                   style={{ marginTop: 6, fontSize: 13, color: colors.textMuted }}
                 >
-                  {loc.status.replace('_', ' ')}
-                  {loc.status === 'draft' ? ` · step ${loc.onboardingStep}/5` : ''}
+                  {String(loc.status || '').replace(/_/g, ' ')}
+                  {loc.status === 'draft'
+                    ? ` · step ${loc.onboardingStep}/5`
+                    : ''}
                 </Text>
+                {loc.status === 'rejected' && loc.reviewNote ? (
+                  <Text
+                    style={{
+                      marginTop: 8,
+                      fontSize: 13,
+                      lineHeight: 18,
+                      color: colors.secondaryDeep,
+                    }}
+                  >
+                    Review note: {loc.reviewNote}
+                  </Text>
+                ) : null}
                 {loc.status === 'draft' ? (
                   <TouchableOpacity
                     activeOpacity={0.85}
