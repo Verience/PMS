@@ -1,6 +1,14 @@
 const express = require('express');
 const { sendSuccess, asyncHandler } = require('../common');
-const { requireAuth, requireAdmin } = require('../auth/middleware');
+const {
+  requireAuth,
+  requireAdmin,
+} = require('../auth/middleware');
+const {
+  COOKIE_NAME,
+  cookieOptions,
+  loginAdminWithPassword,
+} = require('../auth/service');
 const {
   listParkingLocations,
   getParkingLocation,
@@ -10,6 +18,28 @@ const {
 
 function createAdminRouter() {
   const router = express.Router();
+
+  // Public — Admin email/password login (not owner OTP)
+  router.post(
+    '/auth/login',
+    asyncHandler(async (req, res) => {
+      const result = await loginAdminWithPassword(
+        req.body?.email,
+        req.body?.password,
+        {
+          userAgent: req.headers['user-agent'],
+          ip: req.ip,
+        },
+      );
+
+      res.cookie(COOKIE_NAME, result.token, cookieOptions());
+      sendSuccess(
+        res,
+        { user: result.user, sessionToken: result.token },
+        'Signed in',
+      );
+    }),
+  );
 
   router.use(requireAuth, requireAdmin);
 

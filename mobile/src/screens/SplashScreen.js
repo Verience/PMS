@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AccessibilityInfo, Image, Text, View } from 'react-native';
+import { AccessibilityInfo, Text, View } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
@@ -10,7 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreenNative from 'expo-splash-screen';
-import logo from '../assets/logo/Pms_Icon.png';
+import { BrandMark } from '../components/BrandMark';
 import { colors } from '../theme/colors';
 
 const easeOut = Easing.out(Easing.cubic);
@@ -136,11 +136,7 @@ export function SplashScreen({ onFinished }) {
         }}
       >
         <Animated.View style={[{ alignItems: 'center' }, logoStyle]}>
-          <Image
-            source={logo}
-            style={{ width: 84, height: 84 }}
-            resizeMode="contain"
-          />
+          <BrandMark size={88} tone="onDark" />
         </Animated.View>
 
         <Animated.View style={[{ marginTop: 28, alignItems: 'center' }, titleStyle]}>

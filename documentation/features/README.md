@@ -10,6 +10,8 @@ Active:
 - `parking-registration.md` — onboarding wizard (Phase 3)
 - `admin-parking-approval.md` — approve/reject under_review listings (Phase 3.4)
 
+Admin product docs (full dashboard PRD / features): [`../../../Admin/doc/`](../../../Admin/doc/) — see especially [`parking-listing-approval.md`](../../../Admin/doc/features/parking-listing-approval.md).
+
 Planned:
 
 - `parking-availability.md`

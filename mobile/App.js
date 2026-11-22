@@ -8,10 +8,10 @@ import * as SplashScreenNative from 'expo-splash-screen';
 import { AuthProvider, useAuth } from './src/auth/AuthContext';
 import { SplashScreen } from './src/screens/SplashScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
-import { DashboardScreen } from './src/screens/DashboardScreen';
-import { ProfileScreen } from './src/screens/ProfileScreen';
+import { MainTabs } from './src/navigation/MainTabs';
 import { ParkingListScreen } from './src/screens/ParkingListScreen';
 import { ParkingOnboardingScreen } from './src/screens/ParkingOnboardingScreen';
+import { ProfileScreen } from './src/screens/ProfileScreen';
 import { colors } from './src/theme/colors';
 
 SplashScreenNative.preventAutoHideAsync().catch(() => {});
@@ -46,14 +46,9 @@ function RootNavigator() {
       {isAuthenticated ? (
         <>
           <Stack.Screen
-            name="Dashboard"
-            component={DashboardScreen}
+            name="MainTabs"
+            component={MainTabs}
             options={{ headerShown: false }}
-          />
-          <Stack.Screen
-            name="Profile"
-            component={ProfileScreen}
-            options={{ title: 'Owner profile' }}
           />
           <Stack.Screen
             name="ParkingList"
@@ -63,6 +58,11 @@ function RootNavigator() {
           <Stack.Screen
             name="ParkingOnboarding"
             component={ParkingOnboardingScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="Profile"
+            component={ProfileScreen}
             options={{ headerShown: false }}
           />
         </>

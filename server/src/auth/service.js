@@ -7,6 +7,7 @@ const {
   generateSessionToken,
   deliverOtp,
 } = require('./otpProvider');
+const { verifyPassword } = require('./password');
 const repo = require('./repository');
 
 const OTP_TTL_MS = 10 * 60 * 1000;
@@ -176,11 +177,97 @@ async function logout(rawToken) {
   }
 }
 
+function normalizeAdminEmail(raw) {
+  if (typeof raw !== 'string') {
+    return '';
+  }
+  return raw.trim().toLowerCase();
+}
+
+function assertAdminEmail(email) {
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new AppError(
+      'VALIDATION_ERROR',
+      'Enter a valid email address.',
+      400,
+    );
+  }
+  return email;
+}
+
+/**
+ * Admin Dashboard login (email + password). Separate from owner OTP.
+ * Only users with role=admin and a password_hash may sign in here.
+ */
+async function loginAdminWithPassword(rawEmail, rawPassword, meta = {}) {
+  const email = assertAdminEmail(normalizeAdminEmail(rawEmail));
+  const password = typeof rawPassword === 'string' ? rawPassword : '';
+
+  if (!password || password.length < 8) {
+    throw new AppError(
+      'VALIDATION_ERROR',
+      'Password must be at least 8 characters.',
+      400,
+    );
+  }
+
+  const invalid = () => {
+    throw new AppError(
+      'INVALID_CREDENTIALS',
+      'Email or password is incorrect.',
+      401,
+    );
+  };
+
+  const user = await repo.findUserByEmail(email);
+  if (!user || user.role !== 'admin' || !user.password_hash) {
+    logger.info('Admin login failed', { email, reason: 'not_admin_or_missing' });
+    invalid();
+  }
+
+  const matches = await verifyPassword(password, user.password_hash);
+  if (!matches) {
+    logger.info('Admin login failed', { email, reason: 'bad_password' });
+    invalid();
+  }
+
+  if (user.status === 'suspended') {
+    throw new AppError(
+      'ACCOUNT_SUSPENDED',
+      'This account is suspended. Contact support.',
+      403,
+    );
+  }
+
+  const rawToken = generateSessionToken();
+  const tokenHash = hashValue(rawToken);
+  const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
+
+  await repo.insertSession({
+    userId: user.id,
+    tokenHash,
+    expiresAt,
+    userAgent: meta.userAgent,
+    ip: meta.ip,
+  });
+
+  logger.info('Admin email login; session created', {
+    email,
+    userId: user.id,
+  });
+
+  return {
+    token: rawToken,
+    user: repo.publicUser(user),
+  };
+}
+
 module.exports = {
   COOKIE_NAME,
   cookieOptions,
   requestOtp,
   verifyOtp,
+  loginAdminWithPassword,
   getUserForToken,
   logout,
 };

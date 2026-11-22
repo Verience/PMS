@@ -6,7 +6,7 @@ Owner companion app that talks to the same `server/` API as the web portal (`cli
 
 | Item | Choice |
 |------|--------|
-| Runtime | Expo SDK 54 |
+| Runtime | Expo SDK 58 |
 | Language | JavaScript |
 | Styling | NativeWind (Tailwind 3) + brand tokens |
 | Motion | React Native Reanimated (`PageMotion`) |
@@ -48,10 +48,12 @@ Same as web: mock OTP in server logs, or `DEV_OTP_FIXED=000000` in `server/.env`
 
 - Splash (branded cold start + native splash `#0E3B35`)
 - Login (centered brand, sparse decor, OTP form)
-- Dashboard (CTA to parkings + profile)
-- Owner profile (GET/PATCH `/owners/me/profile`)
-- Parking list (GET `/parking/locations`; start/resume onboarding)
-- Parking onboarding wizard (Welcome → Basics → Location → Space → Pricing → Review/Submit)
+- **Main tabs:** Home · Bookings · Alerts · Settings · Earnings (SVG icons from `src/assets/icons/`)
+- Home hub (dashboard stats, manage/add parking, recent locations)
+- Bookings / Alerts / Earnings (placeholders until later phases)
+- Settings (sign out + preference stubs; Profile via stack)
+- Profile (GET/PATCH `/owners/me/profile` — stack screen from Settings / Home avatar)
+- Parking list + onboarding wizard (stack above tabs)
 
 ## Auth difference vs web
 

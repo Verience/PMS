@@ -93,12 +93,36 @@ async function consumeChallenge(id) {
 async function findUserByPhone(phone) {
   return withDb(async (pool) => {
     const result = await pool.query(
-      `SELECT id, phone, display_name, role, status, created_at
+      `SELECT id, phone, email, display_name, role, status, created_at, password_hash
        FROM pms.users
        WHERE phone = $1`,
       [phone],
     );
     return result.rows[0] || null;
+  });
+}
+
+async function findUserByEmail(email) {
+  return withDb(async (pool) => {
+    const result = await pool.query(
+      `SELECT id, phone, email, display_name, role, status, created_at, password_hash
+       FROM pms.users
+       WHERE lower(email) = lower($1)`,
+      [email],
+    );
+    return result.rows[0] || null;
+  });
+}
+
+async function createAdminUser({ email, passwordHash, displayName }) {
+  return withDb(async (pool) => {
+    const result = await pool.query(
+      `INSERT INTO pms.users (email, password_hash, role, status, display_name)
+       VALUES ($1, $2, 'admin', 'active', $3)
+       RETURNING id, phone, email, display_name, role, status, created_at`,
+      [email, passwordHash, displayName || null],
+    );
+    return result.rows[0];
   });
 }
 
@@ -131,7 +155,7 @@ async function findSessionByToken(rawToken) {
     const tokenHash = hashValue(rawToken);
     const result = await pool.query(
       `SELECT s.id AS session_id, s.expires_at, s.revoked_at,
-              u.id, u.phone, u.display_name, u.role, u.status, u.created_at
+              u.id, u.phone, u.email, u.display_name, u.role, u.status, u.created_at
        FROM pms.sessions s
        INNER JOIN pms.users u ON u.id = s.user_id
        WHERE s.token_hash = $1`,
@@ -160,6 +184,7 @@ function publicUser(row) {
   return {
     id: row.id,
     phone: row.phone,
+    email: row.email || null,
     displayName: row.display_name,
     role: row.role,
     status: row.status,
@@ -176,7 +201,9 @@ module.exports = {
   incrementChallengeAttempts,
   consumeChallenge,
   findUserByPhone,
+  findUserByEmail,
   createUser,
+  createAdminUser,
   insertSession,
   findSessionByToken,
   revokeSessionByToken,

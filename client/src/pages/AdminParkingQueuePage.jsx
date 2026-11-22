@@ -48,7 +48,9 @@ export function AdminParkingQueuePage() {
         Parking review
       </h1>
       <p data-motion="body" className="mt-2 font-ui text-base text-muted">
-        Listings waiting for approval.
+        Listings waiting for approval. Primary Admin UI is now{' '}
+        <span className="text-secondary">Main/Admin</span> (localhost:5174) —
+        this PMS page is a temporary fallback.
       </p>
 
       <div data-motion="form" className="mt-8 space-y-4">

@@ -184,10 +184,19 @@ Wave SVGs in-repo already use mint stroke (e.g. `#BFEBDD`) — keep them on `#F6
 
 ### 4.4 Icons
 
-No dedicated icon set folder yet beyond the PMS logo. Until a PARKAR icon pack is added:
+**Mobile line set (approved):** `mobile/src/assets/icons/parkar-icon-sheet.jpg` — 24px, ~2px stroke, rounded caps.
 
-- Prefer simple geometric icons tinted with `--color-secondary` / `--color-border` / `--color-primary`.
-- Do not introduce a random third-party icon style without documenting it here.
+Tab mapping (owner companion):
+
+| Tab | Sheet icon | Asset |
+|-----|------------|-------|
+| Home | Home (house) | `mobile/src/assets/icons/home.svg` |
+| Bookings | Calendar | `calendar.svg` |
+| Alerts | Bell | `bell.svg` |
+| Settings | Filter / sliders | `filter.svg` |
+| Earnings | Wallet | `wallet.svg` |
+
+Runtime: `mobile/src/components/TabIcons.js` imports those SVGs and tints via `currentColor`. Do not invent a parallel icon style for these tabs.
 
 ---
 
@@ -270,3 +279,5 @@ When designing those surfaces:
 | 2026-07-23 | Tailwind v4 + GSAP + decor components on web login, shell, dashboard, profile |
 | 2026-07-23 | Mobile NativeWind + Reanimated + decor parity (Expo SDK 54) |
 | 2026-07-23 | Parking onboarding wizard (web GSAP + mobile TouchableOpacity); decor on welcome/list |
+| 2026-11-22 | Mobile tab line icons from approved sheet (Home / Calendar / Bell / Filter / User) |
+| 2026-11-22 | Mobile companion polish: quieter secondary chrome, safe-area tabs, less nav duplication |

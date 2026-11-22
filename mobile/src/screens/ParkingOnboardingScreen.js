@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Image,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -17,6 +16,7 @@ import {
 } from '../api';
 import { Field } from '../components/Field';
 import { DecorWave } from '../components/DecorWave';
+import { EmptyStateArt } from '../components/EmptyStateArt';
 import {
   ONBOARDING_STEPS,
   LOCATION_TYPES,
@@ -25,7 +25,6 @@ import {
   locationToForm,
   buildStepPayload,
 } from '../parking/onboarding';
-import findParking from '../assets/decor/states/find-parking-anywhere.png';
 import { colors } from '../theme/colors';
 
 export function ParkingOnboardingScreen({ navigation, route }) {
@@ -218,15 +217,9 @@ export function ParkingOnboardingScreen({ navigation, route }) {
               <View style={{ marginTop: 16, marginBottom: 8 }}>
                 <DecorWave kind="light" width={100} height={14} opacity={0.4} />
               </View>
-              <Image
-                source={findParking}
-                style={{
-                  width: '100%',
-                  height: 160,
-                  marginVertical: 16,
-                }}
-                resizeMode="contain"
-              />
+              <View style={{ marginVertical: 16 }}>
+                <EmptyStateArt size="lg" />
+              </View>
               <Cta
                 label={busy ? 'Saving…' : 'Begin setup'}
                 busy={busy}

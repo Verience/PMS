@@ -13,7 +13,7 @@ Phase 3.4 first slice complete — admin parking approval (`under_review` → `a
 
 ## Active Task
 
-None — admin parking approval first slice shipped.
+None — mobile UI polish pass shipped (2026-11-22).
 
 ## Current Architecture
 
@@ -26,6 +26,10 @@ None — admin parking approval first slice shipped.
 - Phase 1–2: foundation, OTP auth, owner profile, UI polish.
 - 2026-07-23: Parking onboarding wizard (web + mobile).
 - 2026-07-23: Admin approve/reject — SQL `006`, `/admin/parking`, web queue.
+- 2026-08-10: Mobile dashboard UI — app-style hub (stats, recent list, CTAs).
+- 2026-11-22: Mobile Expo SDK 54 → 58 (`expo@^58`, RN `0.88.1`, React `19.3.0`).
+- 2026-11-22: Mobile login — welcome hero + sliding auth sheet (brand greens; OTP unchanged).
+- 2026-11-22: Transparent SVG brand mark / hero art — dropped PNG plates with white/gray backgrounds.
 
 ## Feature Status
 
@@ -43,6 +47,15 @@ None — admin parking approval first slice shipped.
 3. KYC/bank profile; real SMS vendor when chosen.
 4. Phase 4 availability / management.
 
+## Recent UI
+
+- 2026-11-22: Mobile tabs — Home / Bookings / Alerts / Settings / Earnings (wallet); Profile via Settings or Home avatar (stack).
+- 2026-11-22: Mobile UI polish — safe-area tab bar, quieter chrome, Settings sections, coming-soon panels.
+- 2026-11-22: Mobile `BrandMark` — official `Pms_Icon.png` with `tone="onDark"` plate on deep-green chrome.
+- 2026-11-22: Mobile `DashboardScreen` — gradient Manage CTA, shortcut tiles, recent locations.
+- 2026-11-22: Mobile `LoginScreen` — solid deep-green welcome, minimal hero mark, single Get started → OTP sheet.
+- 2026-08-10: Mobile `DashboardScreen` — operational hub: Live/In review/Drafts stats, recent locations with status chips, add/manage CTAs, profile avatar shortcut.
+
 ## Important Documentation Links
 
 - `documentation/features/admin-parking-approval.md`
@@ -52,4 +65,4 @@ None — admin parking approval first slice shipped.
 
 ## Last Updated
 
-2026-07-23 (Phase 3.4 admin parking approval)
+2026-11-22 (Earnings tab replaces Profile)

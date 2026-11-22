@@ -12,6 +12,10 @@ Canonical documentation tree for humans and AI assistants.
 | [`../memory.md`](../memory.md) | Current project truth |
 | [`../.cursor/rules/`](../.cursor/rules/) | Scoped Cursor project rules |
 
+## Admin Dashboard docs
+
+Canonical Admin product documentation lives in [`../../Admin/doc/`](../../Admin/doc/) (PRD, architecture, phases, Admin features). PMS still keeps the shipped technical slice at [features/admin-parking-approval.md](./features/admin-parking-approval.md).
+
 ## Product docs (legacy location)
 
 Until migrated into this tree, also use:

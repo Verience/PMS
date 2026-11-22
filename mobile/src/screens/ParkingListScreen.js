@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Image,
   RefreshControl,
   ScrollView,
   Text,
@@ -15,8 +14,8 @@ import {
   createParkingLocation,
   ApiError,
 } from '../api';
-import findParking from '../assets/decor/states/find-parking-anywhere.png';
-import logo from '../assets/logo/Pms_Icon.png';
+import { BrandMark } from '../components/BrandMark';
+import { EmptyStateArt } from '../components/EmptyStateArt';
 import { colors } from '../theme/colors';
 
 export function ParkingListScreen({ navigation }) {
@@ -79,18 +78,20 @@ export function ParkingListScreen({ navigation }) {
             }}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Image
-                source={logo}
-                style={{ width: 36, height: 36, marginRight: 10 }}
-                resizeMode="contain"
-              />
+              <View style={{ marginRight: 10 }}>
+                <BrandMark size={36} tone="onDark" />
+              </View>
               <Text
                 style={{ color: colors.surface, fontSize: 17, fontWeight: '700' }}
               >
                 Parking
               </Text>
             </View>
-            <TouchableOpacity onPress={() => navigation.navigate('Dashboard')}>
+            <TouchableOpacity
+              onPress={() =>
+                navigation.navigate('MainTabs', { screen: 'Home' })
+              }
+            >
               <Text style={{ color: colors.surface, fontSize: 14 }}>Home</Text>
             </TouchableOpacity>
           </View>
@@ -161,11 +162,7 @@ export function ParkingListScreen({ navigation }) {
 
           {locations.length === 0 ? (
             <View style={{ alignItems: 'center', paddingTop: 12 }}>
-              <Image
-                source={findParking}
-                style={{ width: 220, height: 160 }}
-                resizeMode="contain"
-              />
+              <EmptyStateArt size="lg" />
               <Text
                 style={{
                   marginTop: 12,

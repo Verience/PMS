@@ -10,7 +10,7 @@ import {
 import { getOwnerProfile, updateOwnerProfile, ApiError } from '../api';
 import { Field } from '../components/Field';
 import { PrimaryButton } from '../components/PrimaryButton';
-import { PageMotion } from '../components/PageMotion';
+import { ScreenChrome } from '../components/ScreenChrome';
 import { colors } from '../theme/colors';
 
 const EMPTY = {
@@ -115,144 +115,119 @@ export function ProfileScreen() {
 
   if (loading) {
     return (
-      <View
-        style={{
-          flex: 1,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: colors.surface,
-          gap: 12,
-        }}
-      >
-        <ActivityIndicator color={colors.primary} size="large" />
-        <Text style={{ color: colors.textMuted }}>Loading profile…</Text>
-      </View>
+      <ScreenChrome title="Profile" subtitle="Business and contact details">
+        <View
+          style={{
+            flex: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 12,
+          }}
+        >
+          <ActivityIndicator color={colors.primary} size="large" />
+          <Text style={{ color: colors.textMuted }}>Loading profile…</Text>
+        </View>
+      </ScreenChrome>
     );
   }
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.surface }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView
+    <ScreenChrome title="Profile" subtitle="Business and contact details">
+      <KeyboardAvoidingView
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: 24, paddingBottom: 40 }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <PageMotion
-          title={
-            <Text
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ padding: 20, paddingBottom: 36 }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              gap: 8,
+              marginBottom: 8,
+            }}
+          >
+            <View
               style={{
-                fontSize: 28,
-                fontWeight: '700',
-                color: colors.secondaryDeep,
+                backgroundColor: colors.surfaceMuted,
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                borderRadius: 999,
               }}
             >
-              Owner profile
-            </Text>
-          }
-          body={
-            <View>
+              <Text style={{ fontSize: 13, color: colors.secondary }}>
+                {phone || 'No phone'}
+              </Text>
+            </View>
+            <View
+              style={{
+                backgroundColor: colors.surfaceMuted,
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                borderRadius: 999,
+              }}
+            >
               <Text
                 style={{
-                  marginTop: 8,
-                  fontSize: 15,
-                  lineHeight: 22,
-                  color: colors.textMuted,
+                  fontSize: 13,
+                  color: colors.secondary,
+                  textTransform: 'capitalize',
                 }}
               >
-                Personal and business details.
+                {status}
               </Text>
-              <View
+            </View>
+          </View>
+
+          <View style={{ marginTop: 12, gap: 16 }}>
+            {FIELDS.map((field) => (
+              <Field
+                key={field.key}
+                label={field.label}
+                value={form[field.key]}
+                onChangeText={(value) => updateField(field.key, value)}
+                keyboardType={field.keyboardType || 'default'}
+                autoCapitalize={field.autoCapitalize || 'sentences'}
+                editable={!saving}
+              />
+            ))}
+
+            <View style={{ marginTop: 8 }}>
+              <PrimaryButton
+                label={saving ? 'Saving…' : 'Save profile'}
+                onPress={handleSave}
+                busy={saving}
+              />
+            </View>
+
+            {message ? (
+              <Text style={{ fontSize: 14, color: colors.primary }}>
+                {message}
+              </Text>
+            ) : null}
+            {error ? (
+              <Text
+                accessibilityRole="alert"
                 style={{
-                  marginTop: 16,
-                  flexDirection: 'row',
-                  flexWrap: 'wrap',
-                  gap: 8,
+                  fontSize: 13,
+                  lineHeight: 19,
+                  color: colors.secondaryDeep,
+                  backgroundColor: colors.errorSoft,
+                  paddingHorizontal: 14,
+                  paddingVertical: 12,
+                  borderRadius: 12,
                 }}
               >
-                <View
-                  style={{
-                    backgroundColor: colors.surfaceMuted,
-                    paddingHorizontal: 12,
-                    paddingVertical: 8,
-                    borderRadius: 999,
-                  }}
-                >
-                  <Text style={{ fontSize: 13, color: colors.secondary }}>
-                    {phone || 'No phone'}
-                  </Text>
-                </View>
-                <View
-                  style={{
-                    backgroundColor: colors.surfaceMuted,
-                    paddingHorizontal: 12,
-                    paddingVertical: 8,
-                    borderRadius: 999,
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontSize: 13,
-                      color: colors.secondary,
-                      textTransform: 'capitalize',
-                    }}
-                  >
-                    {status}
-                  </Text>
-                </View>
-              </View>
-            </View>
-          }
-          form={
-            <View style={{ marginTop: 28, gap: 16 }}>
-              {FIELDS.map((field) => (
-                <Field
-                  key={field.key}
-                  label={field.label}
-                  value={form[field.key]}
-                  onChangeText={(value) => updateField(field.key, value)}
-                  keyboardType={field.keyboardType || 'default'}
-                  autoCapitalize={field.autoCapitalize || 'sentences'}
-                  editable={!saving}
-                />
-              ))}
-
-              <View style={{ marginTop: 8 }}>
-                <PrimaryButton
-                  label={saving ? 'Saving…' : 'Save profile'}
-                  onPress={handleSave}
-                  busy={saving}
-                />
-              </View>
-
-              {message ? (
-                <Text style={{ fontSize: 14, color: colors.primary }}>
-                  {message}
-                </Text>
-              ) : null}
-              {error ? (
-                <Text
-                  accessibilityRole="alert"
-                  style={{
-                    fontSize: 13,
-                    lineHeight: 19,
-                    color: colors.secondaryDeep,
-                    backgroundColor: colors.errorSoft,
-                    paddingHorizontal: 14,
-                    paddingVertical: 12,
-                    borderRadius: 12,
-                  }}
-                >
-                  {error}
-                </Text>
-              ) : null}
-            </View>
-          }
-        />
-      </ScrollView>
-    </KeyboardAvoidingView>
+                {error}
+              </Text>
+            ) : null}
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </ScreenChrome>
   );
 }
