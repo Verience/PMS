@@ -5,18 +5,20 @@ const { logger } = require('./common');
 const { initDatabase, closeDatabase } = require('./database');
 
 const port = Number(process.env.PORT) || 3000;
+/** Bind all interfaces so Android emulator / LAN devices can reach the API. */
+const host = process.env.HOST || '0.0.0.0';
 
 async function main() {
   await initDatabase();
 
   const app = createApp();
 
-  const server = app.listen(port, () => {
+  const server = app.listen(port, host, () => {
     logger.info('PARKAR PMS API listening', {
+      host,
       port,
       env: process.env.NODE_ENV || 'development',
     });
-    logger.info('Leave this terminal open. Press Ctrl+C to stop.');
   });
 
   server.on('error', (err) => {

@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPatch } from './client';
+import { apiGet, apiPost, apiPatch, apiDelete } from './client';
 
 export function listParkingLocations(options = {}) {
   return apiGet('/parking/locations', options);
@@ -18,4 +18,8 @@ export function updateParkingLocation(id, body, options = {}) {
 
 export function submitParkingLocation(id, options = {}) {
   return apiPost(`/parking/locations/${id}/submit`, {}, options);
+}
+
+export function deleteParkingLocation(id, options = {}) {
+  return apiDelete(`/parking/locations/${id}`, options);
 }

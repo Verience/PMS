@@ -1,6 +1,10 @@
 const { AppError } = require('../common/errors');
 const { logger } = require('../common/logger');
 const repo = require('./repository');
+const {
+  attachImagesToLocation,
+  attachImagesToLocations,
+} = require('./imagesService');
 
 const LOCATION_TYPES = new Set([
   'commercial',
@@ -9,6 +13,18 @@ const LOCATION_TYPES = new Set([
   'other',
 ]);
 const VEHICLE_TYPES = new Set(['bike', 'car', 'suv', 'commercial']);
+const EDITABLE_STATUSES = new Set([
+  'draft',
+  'need_more_documents',
+  'rejected',
+]);
+const DELETABLE_STATUSES = [
+  'draft',
+  'need_more_documents',
+  'rejected',
+  'approved',
+  'active',
+];
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 function emptyToNull(value) {
@@ -226,13 +242,14 @@ function mergeFields(current, body) {
 
 async function listLocations(user) {
   const rows = await repo.listByOwner(user.id);
-  return rows.map(repo.toPublicLocation);
+  const locations = rows.map(repo.toPublicLocation);
+  return attachImagesToLocations(locations);
 }
 
 async function createLocation(user) {
   const row = await repo.createDraft(user.id);
   logger.info('Parking location created', { userId: user.id, id: row.id });
-  return repo.toPublicLocation(row);
+  return attachImagesToLocation(repo.toPublicLocation(row));
 }
 
 async function getLocation(user, id) {
@@ -240,7 +257,7 @@ async function getLocation(user, id) {
   if (!row) {
     throw new AppError('NOT_FOUND', 'Parking location not found.', 404);
   }
-  return repo.toPublicLocation(row);
+  return attachImagesToLocation(repo.toPublicLocation(row));
 }
 
 async function patchLocation(user, id, body = {}) {
@@ -249,10 +266,10 @@ async function patchLocation(user, id, body = {}) {
     throw new AppError('NOT_FOUND', 'Parking location not found.', 404);
   }
   const current = repo.toPublicLocation(currentRow);
-  if (current.status !== 'draft') {
+  if (!EDITABLE_STATUSES.has(current.status)) {
     throw new AppError(
       'CONFLICT',
-      'Only draft locations can be edited.',
+      'Only draft, need-more-documents, or rejected locations can be edited.',
       409,
     );
   }
@@ -260,11 +277,15 @@ async function patchLocation(user, id, body = {}) {
   const fields = mergeFields(current, body);
   const updated = await repo.updateDraft(id, user.id, fields);
   if (!updated) {
-    throw new AppError('CONFLICT', 'Only draft locations can be edited.', 409);
+    throw new AppError(
+      'CONFLICT',
+      'Only draft, need-more-documents, or rejected locations can be edited.',
+      409,
+    );
   }
 
   logger.info('Parking location updated', { userId: user.id, id });
-  return repo.toPublicLocation(updated);
+  return attachImagesToLocation(repo.toPublicLocation(updated));
 }
 
 async function submitLocation(user, id) {
@@ -273,10 +294,10 @@ async function submitLocation(user, id) {
     throw new AppError('NOT_FOUND', 'Parking location not found.', 404);
   }
   const current = repo.toPublicLocation(currentRow);
-  if (current.status !== 'draft') {
+  if (!EDITABLE_STATUSES.has(current.status)) {
     throw new AppError(
       'CONFLICT',
-      'Only draft locations can be submitted.',
+      'Only draft, need-more-documents, or rejected locations can be submitted.',
       409,
     );
   }
@@ -297,11 +318,205 @@ async function submitLocation(user, id) {
 
   const updated = await repo.submitForReview(id, user.id);
   if (!updated) {
-    throw new AppError('CONFLICT', 'Only draft locations can be submitted.', 409);
+    throw new AppError(
+      'CONFLICT',
+      'Only draft, need-more-documents, or rejected locations can be submitted.',
+      409,
+    );
   }
 
   logger.info('Parking location submitted', { userId: user.id, id });
-  return repo.toPublicLocation(updated);
+  return attachImagesToLocation(repo.toPublicLocation(updated));
+}
+
+const MANAGEABLE_STATUSES = new Set(['active', 'approved']);
+
+function parseSpotCount(value, field, fallback) {
+  if (value === undefined) {
+    return fallback;
+  }
+  const n = parseOptionalInt(value, field);
+  if (n === null) {
+    return 0;
+  }
+  if (n < 0) {
+    throw new AppError('VALIDATION_ERROR', `${field} cannot be negative.`, 400);
+  }
+  return n;
+}
+
+async function updateOperations(user, id, body = {}) {
+  const currentRow = await repo.findByIdForOwner(id, user.id);
+  if (!currentRow) {
+    throw new AppError('NOT_FOUND', 'Parking location not found.', 404);
+  }
+  const current = repo.toPublicLocation(currentRow);
+  if (!MANAGEABLE_STATUSES.has(current.status)) {
+    throw new AppError(
+      'CONFLICT',
+      'Only a live listing can be managed. Address and map are not edited here.',
+      409,
+    );
+  }
+
+  const capacity =
+    body.capacity !== undefined
+      ? parseOptionalInt(body.capacity, 'capacity')
+      : current.capacity;
+  if (!capacity || capacity < 1) {
+    throw new AppError('VALIDATION_ERROR', 'capacity must be at least 1.', 400);
+  }
+
+  let covered = current.covered;
+  if (body.covered !== undefined) {
+    if (typeof body.covered !== 'boolean') {
+      throw new AppError('VALIDATION_ERROR', 'covered must be true or false.', 400);
+    }
+    covered = body.covered;
+  }
+
+  const vehicleTypes =
+    body.vehicleTypes !== undefined
+      ? parseVehicleTypes(body.vehicleTypes)
+      : current.vehicleTypes;
+
+  let priceHourly =
+    body.priceHourly !== undefined
+      ? parseOptionalNumber(body.priceHourly, 'priceHourly')
+      : current.priceHourly;
+  if (priceHourly !== undefined && priceHourly !== null && priceHourly < 0) {
+    throw new AppError('VALIDATION_ERROR', 'priceHourly cannot be negative.', 400);
+  }
+
+  let priceDaily =
+    body.priceDaily !== undefined
+      ? parseOptionalNumber(body.priceDaily, 'priceDaily')
+      : current.priceDaily;
+  if (priceDaily !== undefined && priceDaily !== null && priceDaily < 0) {
+    throw new AppError('VALIDATION_ERROR', 'priceDaily cannot be negative.', 400);
+  }
+
+  let openTime =
+    body.openTime !== undefined ? emptyToNull(body.openTime) : current.openTime;
+  if (openTime && !TIME_RE.test(openTime)) {
+    throw new AppError('VALIDATION_ERROR', 'openTime must be HH:MM.', 400);
+  }
+
+  let closeTime =
+    body.closeTime !== undefined ? emptyToNull(body.closeTime) : current.closeTime;
+  if (closeTime && !TIME_RE.test(closeTime)) {
+    throw new AppError('VALIDATION_ERROR', 'closeTime must be HH:MM.', 400);
+  }
+
+  let bookingsPaused = current.bookingsPaused;
+  if (body.bookingsPaused !== undefined) {
+    if (typeof body.bookingsPaused !== 'boolean') {
+      throw new AppError(
+        'VALIDATION_ERROR',
+        'bookingsPaused must be true or false.',
+        400,
+      );
+    }
+    bookingsPaused = body.bookingsPaused;
+  }
+
+  const blockedSpots = parseSpotCount(
+    body.blockedSpots,
+    'blockedSpots',
+    current.blockedSpots || 0,
+  );
+  const maintenanceSpots = parseSpotCount(
+    body.maintenanceSpots,
+    'maintenanceSpots',
+    current.maintenanceSpots || 0,
+  );
+
+  if (blockedSpots + maintenanceSpots > capacity) {
+    throw new AppError(
+      'VALIDATION_ERROR',
+      'Blocked and maintenance spots cannot exceed capacity.',
+      400,
+    );
+  }
+
+  let updated;
+  try {
+    updated = await repo.updateOperations(id, user.id, {
+      capacity,
+      covered,
+      vehicleTypes: vehicleTypes || [],
+      priceHourly: priceHourly === undefined ? null : priceHourly,
+      priceDaily: priceDaily === undefined ? null : priceDaily,
+      openTime,
+      closeTime,
+      bookingsPaused,
+      blockedSpots,
+      maintenanceSpots,
+    });
+  } catch (err) {
+    if (err && err.code === 'CAPACITY') {
+      throw new AppError(
+        'VALIDATION_ERROR',
+        `Capacity must cover ${err.occupied} active booking${err.occupied === 1 ? '' : 's'} plus blocked and maintenance spots.`,
+        400,
+      );
+    }
+    throw err;
+  }
+
+  if (!updated) {
+    throw new AppError(
+      'CONFLICT',
+      'Only a live listing can be managed.',
+      409,
+    );
+  }
+
+  logger.info('Parking operations updated', { userId: user.id, id });
+  const fresh = await repo.findByIdForOwner(id, user.id);
+  return attachImagesToLocation(repo.toPublicLocation(fresh));
+}
+
+async function deleteLocation(user, id) {
+  const currentRow = await repo.findByIdForOwner(id, user.id);
+  if (!currentRow) {
+    throw new AppError('NOT_FOUND', 'Parking location not found.', 404);
+  }
+  const current = repo.toPublicLocation(currentRow);
+  if (!DELETABLE_STATUSES.includes(current.status)) {
+    throw new AppError(
+      'CONFLICT',
+      'This parking cannot be deleted while it is under review or suspended.',
+      409,
+    );
+  }
+
+  if (current.status === 'approved' || current.status === 'active') {
+    const bookingCount = await repo.countBookingsForLocation(id);
+    if (bookingCount > 0) {
+      throw new AppError(
+        'CONFLICT',
+        'Cannot delete a live parking that has bookings. Contact support if you need it removed.',
+        409,
+      );
+    }
+  }
+
+  const deleted = await repo.deleteForOwner(id, user.id, DELETABLE_STATUSES);
+  if (!deleted) {
+    throw new AppError(
+      'CONFLICT',
+      'This parking cannot be deleted right now.',
+      409,
+    );
+  }
+
+  logger.info('Parking location deleted', {
+    userId: user.id,
+    id,
+    status: deleted.status,
+  });
+  return { id: deleted.id };
 }
 
 module.exports = {
@@ -309,5 +524,7 @@ module.exports = {
   createLocation,
   getLocation,
   patchLocation,
+  updateOperations,
   submitLocation,
+  deleteLocation,
 };

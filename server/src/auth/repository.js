@@ -1,4 +1,4 @@
-const { withDb } = require('./db');
+const { withDb } = require('../database');
 const { hashValue } = require('./otpProvider');
 
 async function countRecentOtpRequests(phone, since) {

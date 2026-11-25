@@ -104,13 +104,20 @@ export function AdminParkingDetailPage() {
       </h1>
       <p data-motion="body" className="mt-2 font-ui text-muted">
         Status: {String(location.status).replace(/_/g, ' ')}
-        {location.ownerPhone ? ` · Owner ${location.ownerPhone}` : ''}
+        {' · '}
+        Submitted by {location.ownerDisplayName || 'unnamed owner'}
+        {location.ownerPhone ? ` · ${location.ownerPhone}` : ''}
       </p>
 
       <dl
         data-motion="form"
         className="mt-8 space-y-3 rounded-2xl border border-border/30 bg-surface-muted/60 px-5 py-4"
       >
+        <Row
+          label="Owner"
+          value={location.ownerDisplayName || 'Name not set'}
+        />
+        <Row label="Owner phone" value={location.ownerPhone || '—'} />
         <Row label="Type" value={location.locationType || '—'} />
         <Row label="Address" value={location.addressLine1 || '—'} />
         <Row label="Landmark" value={location.landmark || '—'} />

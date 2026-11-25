@@ -37,6 +37,7 @@ See also [`documentation/database/`](../documentation/database/README.md).
 
 | Variable | Required | Purpose |
 |----------|----------|---------|
+| `HOST` | No (default `0.0.0.0`) | Bind address (all interfaces for emulator/LAN) |
 | `PORT` | No (default 3000) | Listen port |
 | `NODE_ENV` | No | `development` / `production` |
 | `LOG_LEVEL` | No | `debug` / `info` / `warn` / `error` |
@@ -76,4 +77,4 @@ SQL: `sql/004_owner_profiles.sql`. KYC/bank deferred.
 
 ## Modules
 
-`auth`, `owners`, `parking`, `admin`, `bookings`, `payments`, `notifications`, `reports`, `common`, `database`
+`auth`, `owners`, `parking`, `admin` (includes bookings/disputes ops), `common`, `database`

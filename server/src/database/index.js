@@ -1,4 +1,5 @@
 const { logger } = require('../common/logger');
+const { AppError } = require('../common/errors');
 
 /** @type {import('pg').Pool | null} */
 let pool = null;
@@ -68,6 +69,42 @@ function getPool() {
   return pool;
 }
 
+function requirePool() {
+  const status = getDatabaseStatus();
+  if (!status.connected) {
+    throw new AppError(
+      'DATABASE_UNAVAILABLE',
+      'Database is not available. Check DATABASE_URL and that PostgreSQL is running.',
+      503,
+    );
+  }
+  return getPool();
+}
+
+async function withDb(fn) {
+  try {
+    return await fn(requirePool());
+  } catch (err) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const code = err && err.code;
+    if (
+      code === 'ECONNREFUSED' ||
+      code === 'ENOTFOUND' ||
+      code === 'ETIMEDOUT' ||
+      (err && err.name === 'AggregateError')
+    ) {
+      throw new AppError(
+        'DATABASE_UNAVAILABLE',
+        'Database is not available. Check DATABASE_URL and that PostgreSQL is running.',
+        503,
+      );
+    }
+    throw err;
+  }
+}
+
 function getDatabaseStatus() {
   const configured = Boolean(getDatabaseUrl());
 
@@ -121,6 +158,8 @@ async function closeDatabase() {
 module.exports = {
   initDatabase,
   getPool,
+  requirePool,
+  withDb,
   getDatabaseStatus,
   closeDatabase,
 };

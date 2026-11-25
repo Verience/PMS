@@ -22,7 +22,7 @@ Parking owners (same accounts as web).
 - Tab icons: SVG assets from approved line sheet (`src/assets/icons/*.svg`)
 - Owner profile GET/PATCH
 - Bookings / Alerts placeholders (Phase 5 / notifications later)
-- NativeWind + Reanimated UI polish (brand tokens, decor SVGs, staggered motion)
+- StyleSheet + Reanimated UI polish (brand tokens, decor SVGs, motion)
 
 ## Out of Scope
 
@@ -53,7 +53,8 @@ Same as web authentication and owner profile; see `authentication.md` and `owner
 |------|--------|
 | 2026-07-23 | First slice: Expo scaffold, auth, dashboard, profile |
 | 2026-07-23 | Locked to Expo SDK 54 |
-| 2026-07-23 | NativeWind + Reanimated + decor assets (web UI parity) |
+| 2026-07-23 | Reanimated + decor assets (web UI parity) |
+| 2026-11-24 | Removed unused NativeWind stack; StyleSheet-only styling |
 | 2026-07-23 | Splash screen; cleaned login/dashboard/profile layout |
 | 2026-11-22 | Upgraded to Expo SDK 58 (RN 0.88.1, React 19.3.0); splash via `expo-splash-screen` plugin only |
 | 2026-11-22 | Login UI: solid deep-green welcome, minimal decor, single Get started → OTP sheet (new + returning) |

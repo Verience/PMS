@@ -70,6 +70,7 @@ export function AdminParkingQueuePage() {
                     </p>
                     <p className="mt-1 font-ui text-sm text-muted">
                       {formatStatus(loc.status)}
+                      {` · ${loc.ownerDisplayName || 'Name not set'}`}
                       {loc.ownerPhone ? ` · ${loc.ownerPhone}` : ''}
                       {loc.capacity ? ` · ${loc.capacity} spots` : ''}
                     </p>
