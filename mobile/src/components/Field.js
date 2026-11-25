@@ -12,18 +12,24 @@ export function Field({
   autoComplete,
   autoCapitalize = 'sentences',
   secureTextEntry,
+  hint,
 }) {
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 7 }}>
       <Text
         style={{
           fontSize: 13,
           fontWeight: '600',
-          color: colors.secondary,
+          color: colors.secondaryDeep,
         }}
       >
         {label}
       </Text>
+      {hint ? (
+        <Text style={{ fontSize: 12, lineHeight: 16, color: colors.textMuted, marginTop: -2 }}>
+          {hint}
+        </Text>
+      ) : null}
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -37,12 +43,12 @@ export function Field({
         secureTextEntry={secureTextEntry}
         style={{
           borderWidth: 1,
-          borderColor: 'rgba(135,141,149,0.45)',
+          borderColor: 'rgba(14,59,53,0.12)',
           backgroundColor: colors.white,
-          borderRadius: 14,
-          paddingHorizontal: 16,
-          paddingVertical: 14,
-          fontSize: 16,
+          borderRadius: 12,
+          paddingHorizontal: 14,
+          paddingVertical: 13,
+          fontSize: 15,
           color: colors.secondaryDeep,
         }}
       />

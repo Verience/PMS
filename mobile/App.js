@@ -1,4 +1,3 @@
-import './global.css';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
@@ -12,14 +11,20 @@ import { MainTabs } from './src/navigation/MainTabs';
 import { ParkingListScreen } from './src/screens/ParkingListScreen';
 import { ParkingOnboardingScreen } from './src/screens/ParkingOnboardingScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
+import { NameSetupScreen } from './src/screens/NameSetupScreen';
+import { ManageParkingScreen } from './src/screens/ManageParkingScreen';
 import { colors } from './src/theme/colors';
 
 SplashScreenNative.preventAutoHideAsync().catch(() => {});
 
 const Stack = createNativeStackNavigator();
 
+function needsDisplayName(user) {
+  return !String(user?.displayName || '').trim();
+}
+
 function RootNavigator() {
-  const { bootstrapping, isAuthenticated } = useAuth();
+  const { bootstrapping, isAuthenticated, user } = useAuth();
   const [animationDone, setAnimationDone] = useState(false);
 
   const handleSplashFinished = useCallback(() => {
@@ -43,7 +48,13 @@ function RootNavigator() {
         contentStyle: { backgroundColor: colors.surface },
       }}
     >
-      {isAuthenticated ? (
+      {isAuthenticated && needsDisplayName(user) ? (
+        <Stack.Screen
+          name="NameSetup"
+          component={NameSetupScreen}
+          options={{ headerShown: false }}
+        />
+      ) : isAuthenticated ? (
         <>
           <Stack.Screen
             name="MainTabs"
@@ -58,6 +69,11 @@ function RootNavigator() {
           <Stack.Screen
             name="ParkingOnboarding"
             component={ParkingOnboardingScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="ManageParking"
+            component={ManageParkingScreen}
             options={{ headerShown: false }}
           />
           <Stack.Screen
@@ -80,9 +96,9 @@ function RootNavigator() {
 export default function App() {
   return (
     <AuthProvider>
-      <View style={{ flex: 1, backgroundColor: colors.secondaryDeep }}>
+      <View style={{ flex: 1, backgroundColor: colors.surface }}>
         <NavigationContainer>
-          <StatusBar style="light" />
+          <StatusBar style="dark" />
           <RootNavigator />
         </NavigationContainer>
       </View>

@@ -1,21 +1,54 @@
-import { Image, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import { colors } from '../theme/colors';
 
-const pmsIcon = require('../assets/logo/Pms_Icon.png');
+const markIcon = require('../assets/logo/no-bg-green-icon.png');
 
 /**
- * PARKAR brand mark — official pin/"P" + home icon.
- *
- * tone:
- * - onDark  → crisp plate on deep-green chrome (headers, splash, welcome)
- * - onLight → same mark for light / empty surfaces
+ * PARKAR brand mark from `src/assets/logo`.
+ * - tone onDark/onLight → green pin
+ * - variant="wordmark" → green pin plus PARKAR
  */
 export function BrandMark({
   size = 40,
   opacity = 1,
   tone = 'onLight',
+  variant = 'mark',
   style,
 }) {
+  if (variant === 'wordmark') {
+    return (
+      <View
+        style={[
+          {
+            flexDirection: 'row',
+            alignItems: 'center',
+            opacity,
+          },
+          style,
+        ]}
+        accessible={false}
+        importantForAccessibility="no"
+      >
+        <Image
+          source={markIcon}
+          style={{ width: size, height: size }}
+          resizeMode="contain"
+        />
+        <Text
+          style={{
+            marginLeft: 8,
+            color: colors.secondaryDeep,
+            fontSize: Math.max(16, Math.round(size * 0.62)),
+            fontWeight: '800',
+            letterSpacing: 1.1,
+          }}
+        >
+          PARKAR
+        </Text>
+      </View>
+    );
+  }
+
   const radius = size * 0.22;
 
   if (tone === 'onDark') {
@@ -29,11 +62,8 @@ export function BrandMark({
             backgroundColor: colors.white,
             overflow: 'hidden',
             opacity,
-            shadowColor: colors.secondaryDeep,
-            shadowOpacity: 0.2,
-            shadowRadius: 5,
-            shadowOffset: { width: 0, height: 2 },
-            elevation: 2,
+            alignItems: 'center',
+            justifyContent: 'center',
           },
           style,
         ]}
@@ -41,9 +71,9 @@ export function BrandMark({
         importantForAccessibility="no"
       >
         <Image
-          source={pmsIcon}
-          style={{ width: size, height: size }}
-          resizeMode="cover"
+          source={markIcon}
+          style={{ width: size * 0.92, height: size * 0.92 }}
+          resizeMode="contain"
         />
       </View>
     );
@@ -51,8 +81,8 @@ export function BrandMark({
 
   return (
     <Image
-      source={pmsIcon}
-      style={[{ width: size, height: size, borderRadius: radius, opacity }, style]}
+      source={markIcon}
+      style={[{ width: size, height: size, opacity }, style]}
       resizeMode="contain"
       accessible={false}
       importantForAccessibility="no"

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AccessibilityInfo, Text, View } from 'react-native';
+import { AccessibilityInfo, Image, Text, View } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
@@ -10,13 +10,14 @@ import Animated, {
 } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreenNative from 'expo-splash-screen';
-import { BrandMark } from '../components/BrandMark';
 import { colors } from '../theme/colors';
+
+const greenIcon = require('../assets/logo/no-bg-green-icon.png');
 
 const easeOut = Easing.out(Easing.cubic);
 
 /** Hold long enough for the staggered entrance to finish. */
-export const SPLASH_ANIMATION_MS = 2200;
+const SPLASH_ANIMATION_MS = 2200;
 
 /**
  * Clean splash — logo, wordmark, accent bar, tagline.
@@ -136,7 +137,13 @@ export function SplashScreen({ onFinished }) {
         }}
       >
         <Animated.View style={[{ alignItems: 'center' }, logoStyle]}>
-          <BrandMark size={88} tone="onDark" />
+          <Image
+            source={greenIcon}
+            style={{ width: 156, height: 156 }}
+            resizeMode="contain"
+            accessible={false}
+            importantForAccessibility="no"
+          />
         </Animated.View>
 
         <Animated.View style={[{ marginTop: 28, alignItems: 'center' }, titleStyle]}>

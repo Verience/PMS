@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -28,6 +28,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { requestOtp, verifyOtp, ApiError } from '../api';
 import { useAuth } from '../auth/AuthContext';
+import { AssetIcon } from '../components/AssetIcon';
 import { AuthAtmosphere } from '../components/AuthAtmosphere';
 import { AuthHeroArt } from '../components/AuthHeroArt';
 import { BrandMark } from '../components/BrandMark';
@@ -35,44 +36,6 @@ import { colors } from '../theme/colors';
 
 const C = colors;
 const easeOut = Easing.out(Easing.cubic);
-
-/** Keep sheet usable from small phones (~640) to tall devices. */
-function useResponsiveAuthSheet(keyboardHeight, insets) {
-  const { height: windowHeight, width: windowWidth } = useWindowDimensions();
-  const screenHeight = Dimensions.get('screen').height;
-
-  // Android `resize` may already shrink the window — don't double-lift.
-  const windowAlreadyResized =
-    Platform.OS === 'android' && screenHeight - windowHeight > 80;
-  const lift = windowAlreadyResized ? 0 : keyboardHeight;
-
-  const isCompact = windowHeight < 720;
-  const isNarrow = windowWidth < 380;
-  const horizontalPad = Math.max(20, Math.min(28, Math.round(windowWidth * 0.06)));
-
-  const topReserve =
-    lift > 0
-      ? Math.max(insets.top + 8, Math.round(windowHeight * 0.03))
-      : Math.max(Math.round(windowHeight * 0.16), insets.top + 72);
-
-  const available = Math.max(240, windowHeight - lift - topReserve);
-  const targetRatio = lift > 0 ? 0.98 : isCompact ? 0.78 : 0.7;
-  const sheetHeight = Math.min(
-    available,
-    Math.max(Math.round(windowHeight * (isCompact ? 0.58 : 0.52)), Math.round(available * targetRatio)),
-  );
-
-  return {
-    windowHeight,
-    windowWidth,
-    lift,
-    sheetHeight,
-    isCompact,
-    isNarrow,
-    horizontalPad,
-    sheetOffscreen: windowHeight,
-  };
-}
 
 function GradientButton({ label, onPress, busy, disabled }) {
   const scale = useSharedValue(1);
@@ -165,7 +128,10 @@ function SoftButton({ label, onPress }) {
 export function LoginScreen() {
   const { completeLogin } = useAuth();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight, width: windowWidth } = useWindowDimensions();
+  const screenHeight = Dimensions.get('screen').height;
   const scrollRef = useRef(null);
+
   const [phase, setPhase] = useState('welcome'); // welcome | auth
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
@@ -174,17 +140,28 @@ export function LoginScreen() {
   const [error, setError] = useState(null);
   const [info, setInfo] = useState(null);
   const [reduceMotion, setReduceMotion] = useState(false);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
 
-  const layout = useResponsiveAuthSheet(keyboardHeight, insets);
-  const sheetOffscreen = useSharedValue(layout.sheetOffscreen);
+  const isCompact = windowHeight < 720;
+  const isNarrow = windowWidth < 380;
+  const horizontalPad = Math.max(20, Math.min(28, Math.round(windowWidth * 0.06)));
+
+  // Stable sheet size from full screen — not the keyboard-shrunk window.
+  const sheetHeight = Math.round(
+    Math.min(
+      screenHeight * (isCompact ? 0.72 : 0.64),
+      Math.max(420, screenHeight * 0.58),
+    ),
+  );
 
   const sheet = useSharedValue(0);
   const hero = useSharedValue(1);
+  const keyboardLift = useSharedValue(0);
+  const sheetOffscreen = useSharedValue(screenHeight);
 
   useEffect(() => {
-    sheetOffscreen.value = layout.sheetOffscreen;
-  }, [layout.sheetOffscreen, sheetOffscreen]);
+    sheetOffscreen.value = screenHeight;
+  }, [screenHeight, sheetOffscreen]);
 
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
@@ -193,57 +170,72 @@ export function LoginScreen() {
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
     const onShow = Keyboard.addListener(showEvent, (e) => {
-      setKeyboardHeight(e.endCoordinates?.height || 0);
+      const height = e.endCoordinates?.height || 0;
+      setKeyboardOpen(height > 0);
+      if (reduceMotion) {
+        keyboardLift.value = height;
+        return;
+      }
+      keyboardLift.value = withTiming(height, {
+        duration: Platform.OS === 'ios' ? 280 : 220,
+        easing: easeOut,
+      });
     });
+
     const onHide = Keyboard.addListener(hideEvent, () => {
-      setKeyboardHeight(0);
+      setKeyboardOpen(false);
+      if (reduceMotion) {
+        keyboardLift.value = 0;
+        return;
+      }
+      keyboardLift.value = withTiming(0, {
+        duration: Platform.OS === 'ios' ? 240 : 200,
+        easing: easeOut,
+      });
     });
+
     return () => {
       onShow.remove();
       onHide.remove();
     };
-  }, []);
+  }, [keyboardLift, reduceMotion]);
 
   useEffect(() => {
     const open = phase === 'auth';
     if (reduceMotion) {
       sheet.value = open ? 1 : 0;
-      hero.value = open ? (keyboardHeight > 0 ? 0.12 : 0.3) : 1;
+      hero.value = open ? 0.55 : 1;
       return;
     }
     sheet.value = withTiming(open ? 1 : 0, {
       duration: open ? 480 : 360,
       easing: easeOut,
     });
-    hero.value = withTiming(open ? (keyboardHeight > 0 ? 0.1 : 0.26) : 1, {
+    hero.value = withTiming(open ? 0.55 : 1, {
       duration: open ? 420 : 360,
       easing: easeOut,
     });
-  }, [hero, keyboardHeight, phase, reduceMotion, sheet]);
+  }, [hero, phase, reduceMotion, sheet]);
 
   const sheetStyle = useAnimatedStyle(() => ({
+    bottom: keyboardLift.value,
     transform: [
       {
         translateY: interpolate(sheet.value, [0, 1], [sheetOffscreen.value, 0]),
       },
     ],
-    opacity: interpolate(sheet.value, [0, 0.15, 1], [0, 1, 1]),
+    opacity: interpolate(sheet.value, [0, 0.12, 1], [0, 1, 1]),
   }));
 
   const heroStyle = useAnimatedStyle(() => ({
     opacity: hero.value,
     transform: [
-      { translateY: interpolate(hero.value, [0.1, 1], [-12, 0]) },
-      { scale: interpolate(hero.value, [0.1, 1], [0.97, 1]) },
+      { translateY: interpolate(hero.value, [0.55, 1], [-8, 0]) },
+      { scale: interpolate(hero.value, [0.55, 1], [0.98, 1]) },
     ],
   }));
-
-  const sheetBottom = layout.lift > 0 ? layout.lift : 0;
-  const contentPadBottom = useMemo(() => {
-    if (layout.lift > 0) return 16;
-    return 20 + insets.bottom;
-  }, [insets.bottom, layout.lift]);
 
   function focusField() {
     requestAnimationFrame(() => {
@@ -258,9 +250,7 @@ export function LoginScreen() {
     try {
       const result = await requestOtp(phone.trim());
       setStep('otp');
-      setInfo(
-        `Code sent to ${result.data?.phone || phone}. Dev: check server log or use DEV_OTP_FIXED.`,
-      );
+      setInfo(`Code sent to ${result.data?.phone || phone}.`);
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : 'Could not request a code.',
@@ -294,7 +284,8 @@ export function LoginScreen() {
 
   function backToWelcome() {
     Keyboard.dismiss();
-    setKeyboardHeight(0);
+    keyboardLift.value = 0;
+    setKeyboardOpen(false);
     setPhase('welcome');
     setStep('phone');
     setCode('');
@@ -312,7 +303,7 @@ export function LoginScreen() {
           style={[
             {
               flex: 1,
-              paddingHorizontal: layout.horizontalPad,
+              paddingHorizontal: horizontalPad,
               paddingTop: 12,
               paddingBottom: insets.bottom + 8,
             },
@@ -324,13 +315,13 @@ export function LoginScreen() {
             style={{ flexDirection: 'row', alignItems: 'center' }}
           >
             <View style={{ marginRight: 10 }}>
-              <BrandMark size={layout.isNarrow ? 36 : 42} tone="onDark" />
+              <BrandMark size={isNarrow ? 36 : 42} tone="onDark" />
             </View>
             <View>
               <Text
                 style={{
                   color: C.white,
-                  fontSize: layout.isNarrow ? 18 : 20,
+                  fontSize: isNarrow ? 18 : 20,
                   fontWeight: '700',
                   letterSpacing: 1.2,
                 }}
@@ -352,46 +343,52 @@ export function LoginScreen() {
             </View>
           </Animated.View>
 
-          <View style={{ flex: 1, justifyContent: 'center', paddingBottom: 16 }}>
-            <Animated.Text
-              entering={reduceMotion ? undefined : FadeInUp.duration(560).delay(160)}
-              style={{
-                color: C.white,
-                fontSize: layout.isCompact ? 32 : 40,
-                fontWeight: '800',
-                letterSpacing: -0.5,
-                lineHeight: layout.isCompact ? 38 : 46,
-              }}
-            >
-              Welcome
-            </Animated.Text>
-            <Animated.Text
-              entering={reduceMotion ? undefined : FadeInUp.duration(560).delay(220)}
-              style={{
-                marginTop: 10,
-                color: 'rgba(246,246,245,0.78)',
-                fontSize: layout.isNarrow ? 14 : 16,
-                lineHeight: 24,
-                maxWidth: Math.min(300, layout.windowWidth - layout.horizontalPad * 2),
-              }}
-            >
-              Never search for parking again. New or returning owners sign in with mobile OTP.
-            </Animated.Text>
-
-            {phase === 'welcome' && !layout.isCompact ? (
-              <Animated.View
-                entering={reduceMotion ? undefined : FadeIn.duration(700).delay(280)}
+          {/* Hide welcome copy while typing so it never ghosts through the sheet */}
+          {!keyboardOpen ? (
+            <View style={{ flex: 1, justifyContent: 'center', paddingBottom: 16 }}>
+              <Animated.Text
+                entering={reduceMotion ? undefined : FadeInUp.duration(560).delay(160)}
                 style={{
-                  marginTop: 24,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  minHeight: 160,
+                  color: C.white,
+                  fontSize: isCompact ? 32 : 40,
+                  fontWeight: '800',
+                  letterSpacing: -0.5,
+                  lineHeight: isCompact ? 38 : 46,
                 }}
               >
-                <AuthHeroArt reduceMotion={reduceMotion} />
-              </Animated.View>
-            ) : null}
-          </View>
+                Welcome
+              </Animated.Text>
+              <Animated.Text
+                entering={reduceMotion ? undefined : FadeInUp.duration(560).delay(220)}
+                style={{
+                  marginTop: 10,
+                  color: 'rgba(246,246,245,0.78)',
+                  fontSize: isNarrow ? 14 : 16,
+                  lineHeight: 24,
+                  maxWidth: Math.min(300, windowWidth - horizontalPad * 2),
+                }}
+              >
+                Never search for parking again. New or returning owners sign in with
+                mobile OTP.
+              </Animated.Text>
+
+              {phase === 'welcome' && !isCompact ? (
+                <Animated.View
+                  entering={reduceMotion ? undefined : FadeIn.duration(700).delay(280)}
+                  style={{
+                    marginTop: 24,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    minHeight: 160,
+                  }}
+                >
+                  <AuthHeroArt reduceMotion={reduceMotion} />
+                </Animated.View>
+              ) : null}
+            </View>
+          ) : (
+            <View style={{ flex: 1 }} />
+          )}
 
           {phase === 'welcome' ? (
             <Animated.View
@@ -423,17 +420,15 @@ export function LoginScreen() {
               position: 'absolute',
               left: 0,
               right: 0,
-              bottom: sheetBottom,
-              height: layout.sheetHeight,
-              maxHeight: layout.windowHeight - (layout.lift > 0 ? layout.lift : 0) - 8,
+              height: sheetHeight,
               backgroundColor: C.white,
-              borderTopLeftRadius: layout.isNarrow ? 28 : 36,
-              borderTopRightRadius: layout.isNarrow ? 28 : 36,
+              borderTopLeftRadius: isNarrow ? 28 : 36,
+              borderTopRightRadius: isNarrow ? 28 : 36,
               shadowColor: C.secondaryDeep,
               shadowOpacity: 0.2,
               shadowRadius: 24,
               shadowOffset: { width: 0, height: -8 },
-              elevation: 12,
+              elevation: 16,
               overflow: 'hidden',
             },
             sheetStyle,
@@ -452,14 +447,14 @@ export function LoginScreen() {
 
           <ScrollView
             ref={scrollRef}
-            style={{ flex: 1 }}
+            style={{ flex: 1, backgroundColor: C.white }}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{
-              paddingHorizontal: layout.horizontalPad,
+              paddingHorizontal: horizontalPad,
               paddingTop: 12,
-              paddingBottom: contentPadBottom,
+              paddingBottom: 20 + Math.max(insets.bottom, 8),
               flexGrow: 1,
             }}
           >
@@ -470,8 +465,21 @@ export function LoginScreen() {
               }}
               hitSlop={10}
               accessibilityRole="button"
-              style={{ alignSelf: 'flex-start', marginBottom: 18 }}
+              accessibilityLabel="Go back"
+              style={{
+                alignSelf: 'flex-start',
+                marginBottom: 18,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+              }}
             >
+              <AssetIcon
+                name="arrow"
+                size={16}
+                color={C.textMuted}
+                style={{ transform: [{ scaleX: -1 }] }}
+              />
               <Text
                 style={{
                   color: C.textMuted,
@@ -479,7 +487,7 @@ export function LoginScreen() {
                   fontWeight: '600',
                 }}
               >
-                ← Back
+                Back
               </Text>
             </Pressable>
 
@@ -634,7 +642,8 @@ export function LoginScreen() {
 
             <Text
               style={{
-                marginTop: 28,
+                marginTop: 'auto',
+                paddingTop: 28,
                 textAlign: 'center',
                 fontSize: 12,
                 color: C.textMuted,

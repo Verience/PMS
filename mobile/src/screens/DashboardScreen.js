@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -15,13 +16,17 @@ import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import {
   listParkingLocations,
   createParkingLocation,
+  getOwnerProfile,
   ApiError,
 } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import { BrandMark } from '../components/BrandMark';
 import { EmptyStateArt } from '../components/EmptyStateArt';
-import { TabIconBookings } from '../components/TabIcons';
+import { AssetIcon } from '../components/AssetIcon';
 import { colors } from '../theme/colors';
+
+const heroParking = require('../assets/decor/states/find-parking-anywhere.png');
+const ctaWhitePin = require('../assets/logo/no-bg-main-icon.png');
 
 const STATUS_META = {
   draft: { label: 'Draft', bg: 'rgba(135,141,149,0.18)', fg: colors.secondary },
@@ -78,36 +83,33 @@ function StatusChip({ status }) {
   );
 }
 
-function StatCell({ value, label }) {
+function StatCell({ value, label, icon }) {
   return (
     <View style={styles.statCell}>
+      <View style={styles.statIconWrap}>
+        <AssetIcon name={icon} size={18} />
+      </View>
       <Text style={styles.statValue}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
     </View>
   );
 }
 
-function ShortcutTile({ title, subtitle, accent, onPress, disabled, leading }) {
+function ShortcutTile({ title, subtitle, icon, onPress, disabled }) {
   return (
     <TouchableOpacity
-      activeOpacity={0.85}
+      activeOpacity={0.88}
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      style={[
-        styles.shortcutTile,
-        accent ? styles.shortcutTileAccent : styles.shortcutTilePlain,
-        disabled ? styles.dimmed : null,
-      ]}
+      style={[styles.shortcutTile, disabled ? styles.dimmed : null]}
     >
-      {leading ? <View style={styles.shortcutLeading}>{leading}</View> : null}
-      <View style={styles.shortcutCopy}>
-        <Text style={styles.shortcutTitle}>{title}</Text>
-        <Text style={styles.shortcutSubtitle}>{subtitle}</Text>
+      <View style={styles.shortcutIconWrap}>
+        <AssetIcon name={icon} size={22} />
       </View>
-      <Text style={[styles.shortcutArrow, accent && styles.shortcutArrowAccent]}>
-        →
-      </Text>
+      <Text style={styles.shortcutTitle}>{title}</Text>
+      <Text style={styles.shortcutSubtitle}>{subtitle}</Text>
+      <Text style={styles.shortcutArrow}>›</Text>
     </TouchableOpacity>
   );
 }
@@ -140,9 +142,19 @@ function LocationRow({ location, onPress }) {
         </View>
         <StatusChip status={location.status} />
       </View>
-      {location.status === 'draft' ? (
+      {location.status === 'draft' ||
+      location.status === 'rejected' ||
+      location.status === 'need_more_documents' ||
+      location.status === 'active' ||
+      location.status === 'approved' ? (
         <View style={styles.continuePill}>
-          <Text style={styles.continuePillText}>Continue setup</Text>
+          <Text style={styles.continuePillText}>
+            {location.status === 'draft'
+              ? 'Continue setup'
+              : location.status === 'active' || location.status === 'approved'
+                ? 'Manage'
+                : 'Fix and resubmit'}
+          </Text>
           <Text style={styles.continuePillArrow}>→</Text>
         </View>
       ) : null}
@@ -153,6 +165,7 @@ function LocationRow({ location, onPress }) {
 export function DashboardScreen({ navigation }) {
   const { user } = useAuth();
   const [locations, setLocations] = useState([]);
+  const [avatarUrl, setAvatarUrl] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -161,8 +174,12 @@ export function DashboardScreen({ navigation }) {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const result = await listParkingLocations();
-      setLocations(result.data?.locations || []);
+      const [parkingResult, profileResult] = await Promise.all([
+        listParkingLocations(),
+        getOwnerProfile().catch(() => null),
+      ]);
+      setLocations(parkingResult.data?.locations || []);
+      setAvatarUrl(profileResult?.data?.profile?.avatarUrl || null);
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : 'Could not load dashboard.',
@@ -183,6 +200,8 @@ export function DashboardScreen({ navigation }) {
   const stats = useMemo(() => countByStatus(locations), [locations]);
   const recent = useMemo(() => locations.slice(0, 4), [locations]);
   const greeting = greetingForHour(new Date().getHours());
+  const ownerName = (user?.displayName || '').trim();
+  const firstName = ownerName.split(/\s+/)[0] || '';
   const initial = avatarLetter(user);
   const hasLocations = locations.length > 0;
 
@@ -203,8 +222,16 @@ export function DashboardScreen({ navigation }) {
   }
 
   function openLocation(loc) {
-    if (loc.status === 'draft') {
+    if (
+      loc.status === 'draft' ||
+      loc.status === 'rejected' ||
+      loc.status === 'need_more_documents'
+    ) {
       navigation.navigate('ParkingOnboarding', { id: loc.id });
+      return;
+    }
+    if (loc.status === 'active' || loc.status === 'approved') {
+      navigation.navigate('ManageParking', { id: loc.id });
       return;
     }
     navigation.navigate('ParkingList');
@@ -212,32 +239,42 @@ export function DashboardScreen({ navigation }) {
 
   return (
     <View style={styles.root}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
+      <LinearGradient
+        colors={['#EAF6F0', colors.surface, colors.surface]}
+        locations={[0, 0.28, 1]}
+        style={StyleSheet.absoluteFill}
+      />
 
-      <View style={styles.headerBand}>
-        <SafeAreaView edges={['top']}>
-          <View style={styles.headerRow}>
-            <View style={styles.brandRow}>
-              <View style={styles.brandMarkWrap}>
-                <BrandMark size={32} tone="onDark" />
-              </View>
-              <Text style={styles.brandWord}>PARKAR</Text>
-            </View>
-
+      <SafeAreaView edges={['top']} style={styles.safe}>
+        <View style={styles.headerRow}>
+          <BrandMark variant="wordmark" size={30} />
+          <View style={styles.headerActions}>
             <TouchableOpacity
               activeOpacity={0.85}
-              onPress={() => navigation.navigate('Profile')}
+              onPress={() => navigation.navigate('Alerts')}
+              accessibilityRole="button"
+              accessibilityLabel="Alerts"
+              style={styles.bellBtn}
+            >
+              <AssetIcon name="bell" size={20} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => navigation.navigate('Account')}
               accessibilityRole="button"
               accessibilityLabel="Open profile"
               style={styles.avatarBtn}
             >
-              <Text style={styles.avatarText}>{initial}</Text>
+              {avatarUrl ? (
+                <Image source={{ uri: avatarUrl }} style={styles.avatarImage} />
+              ) : (
+                <Text style={styles.avatarText}>{initial}</Text>
+              )}
             </TouchableOpacity>
           </View>
-        </SafeAreaView>
-      </View>
+        </View>
 
-      <View style={styles.body}>
         {loading ? (
           <View style={styles.centered}>
             <ActivityIndicator color={colors.primary} size="large" />
@@ -258,149 +295,169 @@ export function DashboardScreen({ navigation }) {
               />
             }
           >
-            <View style={styles.welcomeBand}>
-              <Animated.View entering={FadeIn.duration(280)}>
-                <Text style={styles.greeting}>{greeting}</Text>
-                <Text style={styles.welcomeTitle}>Your parking hub</Text>
+            <Animated.View entering={FadeIn.duration(280)} style={styles.heroRow}>
+              <View style={styles.heroCopy}>
+                <Text style={styles.greeting}>
+                  {firstName ? `${greeting}, ${firstName}` : greeting}
+                </Text>
+                <Text style={styles.welcomeTitle}>Your Parking Hub</Text>
                 <Text style={styles.welcomePhone}>
                   {user?.phone || 'Owner account'}
                 </Text>
-              </Animated.View>
-            </View>
+              </View>
+              <Image
+                source={heroParking}
+                style={styles.heroImage}
+                resizeMode="cover"
+              />
+            </Animated.View>
 
-            <View style={styles.content}>
-              {error ? (
-                <Text style={styles.errorBanner}>{error}</Text>
-              ) : null}
+            {error ? <Text style={styles.errorBanner}>{error}</Text> : null}
 
-              {stats.rejected > 0 ? (
-                <TouchableOpacity
-                  activeOpacity={0.9}
-                  onPress={() => navigation.navigate('ParkingList')}
-                  style={styles.attentionBanner}
-                >
-                  <Text style={styles.attentionTitle}>
-                    {stats.rejected} location
-                    {stats.rejected === 1 ? '' : 's'} need attention
+            {stats.rejected > 0 ? (
+              <TouchableOpacity
+                activeOpacity={0.9}
+                onPress={() => navigation.navigate('ParkingList')}
+                style={styles.attentionBanner}
+              >
+                <Text style={styles.attentionTitle}>
+                  {stats.rejected} location
+                  {stats.rejected === 1 ? '' : 's'} need attention
+                </Text>
+                <Text style={styles.attentionBody}>
+                  Tap to open the list and read the review note
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+
+            <Animated.View
+              entering={FadeInDown.duration(340)}
+              style={styles.statsCard}
+            >
+              <StatCell value={stats.live} label="Live" icon="live" />
+              <View style={styles.statDivider} />
+              <StatCell value={stats.review} label="In review" icon="review" />
+              <View style={styles.statDivider} />
+              <StatCell
+                value={stats.draft}
+                label="Drafts"
+                icon="addParking"
+              />
+            </Animated.View>
+
+            <Animated.View entering={FadeInDown.delay(40).duration(360)}>
+              <LinearGradient
+                colors={['#145C4F', colors.secondary, '#062820']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.ctaCard}
+              >
+                <View style={styles.ctaCopy}>
+                  <Text style={styles.ctaTitle}>
+                    {hasLocations
+                      ? 'Manage parkings'
+                      : 'List your first parking'}
                   </Text>
-                  <Text style={styles.attentionBody}>
-                    Tap to open the list and read the review note →
+                  <Text style={styles.ctaSubtitle}>
+                    {hasLocations
+                      ? `${locations.length} location${locations.length === 1 ? '' : 's'} · open full list`
+                      : '5-step onboarding · Submit when ready'}
                   </Text>
-                </TouchableOpacity>
-              ) : null}
-
-              <Animated.View entering={FadeInDown.duration(360)} style={styles.statsCard}>
-                <StatCell value={stats.live} label="Live" />
-                <View style={styles.statDivider} />
-                <StatCell value={stats.review} label="In review" />
-                <View style={styles.statDivider} />
-                <StatCell value={stats.draft} label="Drafts" />
-              </Animated.View>
-
-              <Animated.View entering={FadeInDown.delay(50).duration(380)}>
-                <TouchableOpacity
-                  activeOpacity={0.9}
-                  onPress={
-                    hasLocations
-                      ? () => navigation.navigate('ParkingList')
-                      : startOnboarding
-                  }
-                  disabled={creating}
-                  accessibilityRole="button"
-                  style={creating ? styles.dimmed : null}
-                >
-                  <LinearGradient
-                    colors={['#3FBF8A', colors.primary, '#1F7A5A']}
-                    start={{ x: 0, y: 0.5 }}
-                    end={{ x: 1, y: 0.5 }}
-                    style={styles.primaryCta}
+                  <TouchableOpacity
+                    activeOpacity={0.9}
+                    onPress={
+                      hasLocations
+                        ? () => navigation.navigate('ParkingList')
+                        : startOnboarding
+                    }
+                    disabled={creating}
+                    style={[styles.ctaButton, creating ? styles.dimmed : null]}
                   >
                     {creating ? (
-                      <ActivityIndicator color={colors.white} />
+                      <ActivityIndicator color={colors.secondary} />
                     ) : (
-                      <View style={styles.primaryCtaInner}>
-                        <View style={styles.primaryCtaCopy}>
-                          <Text style={styles.primaryCtaTitle}>
-                            {hasLocations
-                              ? 'Manage parkings'
-                              : 'List your first parking'}
-                          </Text>
-                          <Text style={styles.primaryCtaSubtitle}>
-                            {hasLocations
-                              ? `${locations.length} location${locations.length === 1 ? '' : 's'} · open full list`
-                              : '5-step onboarding · submit when ready'}
-                          </Text>
-                        </View>
-                        <View style={styles.primaryCtaChevron}>
-                          <Text style={styles.primaryCtaChevronText}>→</Text>
-                        </View>
-                      </View>
+                      <>
+                        <Text style={styles.ctaButtonText}>
+                          {hasLocations ? 'Open list' : 'Get started'}
+                        </Text>
+                        <Text style={styles.ctaButtonArrow}>→</Text>
+                      </>
                     )}
-                  </LinearGradient>
-                </TouchableOpacity>
-              </Animated.View>
-
-              <Animated.View
-                entering={FadeInDown.delay(90).duration(380)}
-                style={styles.shortcutRow}
-              >
-                <ShortcutTile
-                  title="Bookings"
-                  subtitle="Driver requests"
-                  leading={<TabIconBookings color={colors.secondary} size={20} />}
-                  onPress={() => navigation.navigate('Bookings')}
-                />
-                <ShortcutTile
-                  title="Add parking"
-                  subtitle="New location"
-                  accent
-                  onPress={startOnboarding}
-                  disabled={creating}
-                />
-              </Animated.View>
-
-              <Animated.View
-                entering={FadeInDown.delay(130).duration(400)}
-                style={styles.section}
-              >
-                <View style={styles.sectionHeader}>
-                  <Text style={styles.sectionTitle}>
-                    {hasLocations ? 'Recent locations' : 'Get started'}
-                  </Text>
-                  {hasLocations ? (
-                    <TouchableOpacity
-                      activeOpacity={0.7}
-                      onPress={() => navigation.navigate('ParkingList')}
-                      hitSlop={8}
-                    >
-                      <Text style={styles.seeAll}>See all</Text>
-                    </TouchableOpacity>
-                  ) : null}
+                  </TouchableOpacity>
                 </View>
 
-                {!hasLocations ? (
-                  <View style={styles.emptyCard}>
-                    <EmptyStateArt size="md" />
-                    <Text style={styles.emptyTitle}>No parkings yet</Text>
-                    <Text style={styles.emptyBody}>
-                      Add basics, pin a location, set capacity and pricing, then
-                      submit for PARKAR review.
-                    </Text>
-                  </View>
-                ) : (
-                  recent.map((loc) => (
-                    <LocationRow
-                      key={loc.id}
-                      location={loc}
-                      onPress={() => openLocation(loc)}
-                    />
-                  ))
-                )}
-              </Animated.View>
-            </View>
+                <View style={styles.ctaArt}>
+                  <View style={styles.ctaGlowOuter} />
+                  <View style={styles.ctaGlowInner} />
+                  <Image
+                    source={ctaWhitePin}
+                    style={styles.ctaPin}
+                    resizeMode="contain"
+                  />
+                </View>
+              </LinearGradient>
+            </Animated.View>
+
+            <Animated.View
+              entering={FadeInDown.delay(80).duration(360)}
+              style={styles.shortcutRow}
+            >
+              <ShortcutTile
+                title="Bookings"
+                subtitle="Driver requests"
+                icon="bookings"
+                onPress={() => navigation.navigate('Bookings')}
+              />
+              <ShortcutTile
+                title="Add parking"
+                subtitle="New location"
+                icon="addParking"
+                onPress={startOnboarding}
+                disabled={creating}
+              />
+            </Animated.View>
+
+            <Animated.View
+              entering={FadeInDown.delay(120).duration(380)}
+              style={styles.section}
+            >
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>
+                  {hasLocations ? 'Recent locations' : 'Get started'}
+                </Text>
+                {hasLocations ? (
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    onPress={() => navigation.navigate('ParkingList')}
+                    hitSlop={8}
+                  >
+                    <Text style={styles.seeAll}>See all</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+
+              {!hasLocations ? (
+                <View style={styles.emptyCard}>
+                  <EmptyStateArt size="md" />
+                  <Text style={styles.emptyTitle}>No parkings yet</Text>
+                  <Text style={styles.emptyBody}>
+                    Add basics, pin a location, set capacity and pricing, then
+                    submit for PARKAR review.
+                  </Text>
+                </View>
+              ) : (
+                recent.map((loc) => (
+                  <LocationRow
+                    key={loc.id}
+                    location={loc}
+                    onPress={() => openLocation(loc)}
+                  />
+                ))
+              )}
+            </Animated.View>
           </ScrollView>
         )}
-      </View>
+      </SafeAreaView>
     </View>
   );
 }
@@ -410,47 +467,52 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.surface,
   },
-  headerBand: {
-    backgroundColor: colors.secondary,
+  safe: {
+    flex: 1,
   },
   headerRow: {
     paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 12,
+    paddingTop: 4,
+    paddingBottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  brandRow: {
+  headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 10,
   },
-  brandMarkWrap: {
-    marginRight: 10,
-  },
-  brandWord: {
-    color: colors.white,
-    fontSize: 18,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-  },
-  avatarBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.primary,
+  bellBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: colors.white,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: 'rgba(246,246,245,0.28)',
+    shadowColor: colors.secondaryDeep,
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  avatarBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: colors.secondary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: 42,
+    height: 42,
   },
   avatarText: {
     color: colors.white,
     fontSize: 15,
     fontWeight: '700',
-  },
-  body: {
-    flex: 1,
   },
   centered: {
     flex: 1,
@@ -461,52 +523,71 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 28,
-  },
-  welcomeBand: {
-    backgroundColor: colors.secondary,
     paddingHorizontal: 20,
-    paddingBottom: 34,
+    paddingBottom: 108,
+  },
+  heroRow: {
+    marginTop: 4,
+    marginBottom: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  heroCopy: {
+    flex: 1,
+    paddingRight: 4,
   },
   greeting: {
-    color: 'rgba(246,246,245,0.72)',
+    color: colors.secondaryDeep,
+    fontSize: 28,
+    fontWeight: '700',
+    letterSpacing: -0.5,
+    lineHeight: 34,
+  },
+  welcomeTitle: {
+    marginTop: 2,
+    color: colors.secondaryDeep,
+    fontSize: 28,
+    fontWeight: '700',
+    letterSpacing: -0.5,
+    lineHeight: 34,
+  },
+  welcomePhone: {
+    marginTop: 10,
+    color: colors.textMuted,
     fontSize: 14,
     fontWeight: '500',
   },
-  welcomeTitle: {
-    marginTop: 6,
-    color: colors.white,
-    fontSize: 28,
-    fontWeight: '700',
-    letterSpacing: -0.4,
-  },
-  welcomePhone: {
-    marginTop: 8,
-    color: 'rgba(246,246,245,0.62)',
-    fontSize: 14,
-  },
-  content: {
-    paddingHorizontal: 20,
-    marginTop: -18,
+  heroImage: {
+    width: 104,
+    height: 104,
+    borderRadius: 26,
+    backgroundColor: colors.surfaceMuted,
   },
   statsCard: {
     backgroundColor: colors.white,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(135,141,149,0.14)',
+    borderRadius: 24,
     paddingVertical: 16,
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
     flexDirection: 'row',
     shadowColor: colors.secondaryDeep,
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
+    shadowOpacity: 0.07,
+    shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
     elevation: 3,
   },
   statCell: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 4,
+    gap: 6,
+  },
+  statIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   statValue: {
     fontSize: 24,
@@ -515,108 +596,139 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   statLabel: {
-    marginTop: 5,
     fontSize: 12,
     fontWeight: '500',
     color: colors.textMuted,
   },
   statDivider: {
     width: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(135,141,149,0.35)',
-    marginVertical: 8,
+    backgroundColor: 'rgba(135,141,149,0.28)',
+    marginVertical: 10,
   },
-  primaryCta: {
+  ctaCard: {
     marginTop: 14,
-    borderRadius: 18,
-    minHeight: 74,
-    paddingVertical: 16,
-    paddingHorizontal: 18,
-    justifyContent: 'center',
-  },
-  primaryCtaInner: {
+    borderRadius: 24,
+    paddingVertical: 20,
+    paddingLeft: 20,
+    paddingRight: 12,
+    minHeight: 148,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    overflow: 'hidden',
   },
-  primaryCtaCopy: {
+  ctaCopy: {
     flex: 1,
+    paddingRight: 8,
+    zIndex: 2,
   },
-  primaryCtaTitle: {
+  ctaTitle: {
     color: colors.white,
-    fontSize: 17,
+    fontSize: 19,
     fontWeight: '700',
+    letterSpacing: -0.2,
   },
-  primaryCtaSubtitle: {
-    marginTop: 5,
-    color: 'rgba(255,255,255,0.9)',
+  ctaSubtitle: {
+    marginTop: 7,
+    color: 'rgba(255,255,255,0.78)',
     fontSize: 13,
     lineHeight: 18,
   },
-  primaryCtaChevron: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: 'rgba(255,255,255,0.22)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryCtaChevronText: {
-    color: colors.white,
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  shortcutRow: {
-    marginTop: 12,
-    flexDirection: 'row',
-    gap: 10,
-  },
-  shortcutTile: {
-    flex: 1,
-    minHeight: 76,
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingVertical: 13,
-    paddingHorizontal: 12,
+  ctaButton: {
+    marginTop: 16,
+    alignSelf: 'flex-start',
+    backgroundColor: colors.white,
+    borderRadius: 999,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  shortcutTilePlain: {
-    backgroundColor: colors.white,
-    borderColor: 'rgba(135,141,149,0.2)',
+  ctaButtonText: {
+    color: colors.secondaryDeep,
+    fontSize: 14,
+    fontWeight: '700',
   },
-  shortcutTileAccent: {
-    backgroundColor: colors.surfaceMuted,
-    borderColor: 'rgba(52,177,127,0.32)',
+  ctaButtonArrow: {
+    color: colors.secondaryDeep,
+    fontSize: 15,
+    fontWeight: '700',
   },
-  shortcutLeading: {
-    width: 28,
+  ctaArt: {
+    width: 120,
+    height: 120,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  shortcutCopy: {
+  ctaGlowOuter: {
+    position: 'absolute',
+    width: 112,
+    height: 112,
+    borderRadius: 56,
+    backgroundColor: 'rgba(52,177,127,0.28)',
+  },
+  ctaGlowInner: {
+    position: 'absolute',
+    width: 78,
+    height: 78,
+    borderRadius: 39,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+  },
+  ctaPin: {
+    width: 72,
+    height: 72,
+    zIndex: 1,
+  },
+  shortcutRow: {
+    marginTop: 12,
+    flexDirection: 'row',
+    gap: 12,
+  },
+  shortcutTile: {
     flex: 1,
+    minHeight: 118,
+    borderRadius: 20,
+    backgroundColor: colors.white,
+    paddingTop: 16,
+    paddingBottom: 14,
+    paddingHorizontal: 14,
+    shadowColor: colors.secondaryDeep,
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
+  shortcutIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
   },
   shortcutTitle: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
     color: colors.secondaryDeep,
   },
   shortcutSubtitle: {
-    marginTop: 3,
+    marginTop: 4,
     fontSize: 12,
     lineHeight: 16,
     color: colors.textMuted,
+    paddingRight: 18,
   },
   shortcutArrow: {
-    fontSize: 15,
-    fontWeight: '700',
+    position: 'absolute',
+    right: 12,
+    top: 16,
+    fontSize: 22,
     color: colors.secondary,
-  },
-  shortcutArrowAccent: {
-    color: colors.primary,
+    fontWeight: '500',
   },
   section: {
-    marginTop: 26,
+    marginTop: 28,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -625,7 +737,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   sectionTitle: {
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: '700',
     color: colors.secondaryDeep,
   },
@@ -636,16 +748,19 @@ const styles = StyleSheet.create({
   },
   emptyCard: {
     backgroundColor: colors.white,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: 'rgba(135,141,149,0.18)',
+    borderRadius: 22,
     paddingVertical: 24,
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     alignItems: 'center',
+    shadowColor: colors.secondaryDeep,
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
   },
   emptyTitle: {
-    marginTop: 12,
-    fontSize: 16,
+    marginTop: 8,
+    fontSize: 17,
     fontWeight: '700',
     color: colors.secondaryDeep,
     textAlign: 'center',
@@ -660,12 +775,15 @@ const styles = StyleSheet.create({
   },
   locationRow: {
     backgroundColor: colors.white,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(135,141,149,0.18)',
+    borderRadius: 18,
     paddingHorizontal: 16,
     paddingVertical: 15,
     marginBottom: 10,
+    shadowColor: colors.secondaryDeep,
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 1,
   },
   locationTop: {
     flexDirection: 'row',

@@ -14,9 +14,7 @@ const MARKS = {
   illusTwo: IllusTwo,
 };
 
-/**
- * Decorative SVG mark (from src/assets/decor/lines).
- */
+/** Decorative SVG mark (from src/assets/decor/lines). */
 export function DecorMark({
   kind = 'star',
   width = 28,

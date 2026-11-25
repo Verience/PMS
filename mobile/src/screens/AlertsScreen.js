@@ -9,7 +9,7 @@ export function AlertsScreen() {
     <ScreenChrome title="Alerts" subtitle="Reviews, bookings and system notes">
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: 20, paddingBottom: 28 }}
+        contentContainerStyle={{ padding: 20, paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
       >
         <View>

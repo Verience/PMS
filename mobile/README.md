@@ -8,9 +8,9 @@ Owner companion app that talks to the same `server/` API as the web portal (`cli
 |------|--------|
 | Runtime | Expo SDK 58 |
 | Language | JavaScript |
-| Styling | NativeWind (Tailwind 3) + brand tokens |
-| Motion | React Native Reanimated (`PageMotion`) |
-| Decor | SVG/PNG under `src/assets/` (mirrors `client/src/assets/decor`) |
+| Styling | StyleSheet + brand tokens (`src/theme/colors`) |
+| Motion | React Native Reanimated |
+| Decor | SVG/PNG under `src/assets/` |
 | Auth | OTP APIs; `Authorization: Bearer` + SecureStore |
 | API | `EXPO_PUBLIC_API_BASE_URL` → shared Express backend |
 
@@ -28,17 +28,26 @@ npx expo start -c
 
 3. Open in Expo Go (scan QR) or press `a` / `i` for emulator/simulator.
 
-Use a **clear cache** (`-c`) after changing NativeWind / Babel / Metro config.
+Use a **clear cache** (`-c`) after changing Babel / Metro config or `.env`.
 
-### API URL tips
+### API connectivity (permanent setup)
 
-| Where you run the app | `EXPO_PUBLIC_API_BASE_URL` |
-|-----------------------|---------------------------|
-| iOS Simulator | `http://localhost:3000` |
-| Android Emulator | `http://10.0.2.2:3000` |
-| Physical device | `http://<your-PC-LAN-IP>:3000` |
+Keep `EXPO_PUBLIC_API_BASE_URL=http://127.0.0.1:3000` in `.env`. Do **not** hard-code `10.0.2.2` or your LAN IP — `src/api/baseUrl.js` rewrites it at runtime:
 
-Restart Expo after changing `.env`.
+| Where you run the app | Resolved host |
+|-----------------------|---------------|
+| iOS Simulator | `127.0.0.1` |
+| Android Emulator | `10.0.2.2` (or Metro LAN IP) |
+| Physical device (Expo Go) | PC LAN IP from Expo/Metro |
+
+Checklist when you still see “Could not reach the API”:
+
+1. PMS server running with `HOST=0.0.0.0` on port **3000** (`cd server && npm run dev`).
+2. Phone/emulator on the **same Wi‑Fi** as the PC (for a physical device).
+3. Restart Expo after `.env` changes: `npx expo start -c`.
+4. Optional emulator helper: `npm run api:adb` (also runs via `npm run android`).
+
+Only override `.env` for staging/production HTTPS URLs.
 
 ### Dev OTP
 
@@ -66,7 +75,7 @@ Both use the same `/auth/*`, `/owners/*`, and `/parking/*` routes.
 
 ## UI parity notes
 
-Web uses Tailwind v4 + GSAP. Mobile uses NativeWind + Reanimated for brand tokens and decor; parking CTAs use `TouchableOpacity` + explicit StyleSheet colors (avoid NativeWind/`Pressable` opacity bugs).
+Web uses Tailwind v4 + GSAP. Mobile uses StyleSheet + Reanimated for brand tokens and decor.
 
 ## Parking onboarding
 
