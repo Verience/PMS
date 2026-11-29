@@ -1,5 +1,9 @@
 const { AppError } = require('../common/errors');
 const { logger } = require('../common/logger');
+const {
+  uploadProfileAvatar,
+  deleteProfileAvatar,
+} = require('../storage');
 const repo = require('./repository');
 
 const MAX_LEN = {
@@ -14,7 +18,13 @@ const MAX_LEN = {
   pincode: 10,
 };
 
-const ALLOWED_OWNER_STATUSES = new Set(['draft', 'under_review']);
+const ALLOWED_OWNER_STATUSES = new Set([
+  'draft',
+  'under_review',
+]);
+
+/** Owner may resubmit after Admin asked for more docs. */
+const RESUBMIT_FROM = new Set(['need_more_documents']);
 
 function emptyToNull(value) {
   if (value === undefined) {
@@ -59,6 +69,31 @@ function validatePincode(pincode) {
   }
 }
 
+function normalizePersonName(value) {
+  const trimmed = emptyToNull(value);
+  if (!trimmed) {
+    return null;
+  }
+  return trimmed.replace(/\s+/g, ' ');
+}
+
+function assertPersonName(name) {
+  if (!name || name.length < 2) {
+    throw new AppError(
+      'VALIDATION_ERROR',
+      'Enter your name (at least 2 characters).',
+      400,
+    );
+  }
+  if (!/[\p{L}]/u.test(name)) {
+    throw new AppError(
+      'VALIDATION_ERROR',
+      'Name should include letters.',
+      400,
+    );
+  }
+}
+
 async function getOrCreateProfile(user) {
   let row = await repo.findProfileByUserId(user.id);
   if (!row) {
@@ -74,7 +109,7 @@ async function patchProfile(user, body = {}) {
   const next = {
     fullName:
       body.fullName !== undefined
-        ? emptyToNull(body.fullName)
+        ? normalizePersonName(body.fullName)
         : current.fullName,
     email: body.email !== undefined ? emptyToNull(body.email) : current.email,
     businessName:
@@ -100,6 +135,9 @@ async function patchProfile(user, body = {}) {
     profileStatus: current.profileStatus,
   };
 
+  if (body.fullName !== undefined) {
+    assertPersonName(next.fullName);
+  }
   assertMax('fullName', next.fullName, MAX_LEN.fullName);
   assertMax('email', next.email, MAX_LEN.email);
   assertMax('businessName', next.businessName, MAX_LEN.businessName);
@@ -114,17 +152,28 @@ async function patchProfile(user, body = {}) {
 
   if (body.profileStatus !== undefined) {
     const status = emptyToNull(body.profileStatus);
-    if (status === 'verified' || status === 'suspended') {
+    if (status === 'verified' || status === 'suspended' || status === 'rejected') {
       throw new AppError(
         'VALIDATION_ERROR',
         'You cannot set that profile status.',
         400,
       );
     }
-    if (status && !ALLOWED_OWNER_STATUSES.has(status)) {
+    if (status === 'under_review' && RESUBMIT_FROM.has(current.profileStatus)) {
+      next.profileStatus = 'under_review';
+    } else if (status && !ALLOWED_OWNER_STATUSES.has(status)) {
       throw new AppError('VALIDATION_ERROR', 'Invalid profile status.', 400);
-    }
-    if (status) {
+    } else if (status) {
+      if (
+        current.profileStatus === 'verified' ||
+        current.profileStatus === 'suspended'
+      ) {
+        throw new AppError(
+          'CONFLICT',
+          'This application cannot be changed by the owner.',
+          409,
+        );
+      }
       next.profileStatus = status;
     }
   }
@@ -148,7 +197,70 @@ async function patchProfile(user, body = {}) {
   return repo.toPublicProfile(withPhone, user.phone);
 }
 
+async function uploadAvatar(user, file) {
+  await getOrCreateProfile(user);
+  const current = await repo.findProfileByUserId(user.id);
+  const previousPath = current?.avatar_path || null;
+
+  const uploaded = await uploadProfileAvatar(user.id, file);
+  if (!uploaded.publicUrl) {
+    throw new AppError(
+      'STORAGE_UPLOAD_FAILED',
+      'Upload succeeded but no public URL was returned. Check that bucket PfpImg is public.',
+      502,
+    );
+  }
+
+  await repo.updateAvatar(user.id, {
+    avatarPath: uploaded.path,
+    avatarUrl: uploaded.publicUrl,
+  });
+
+  if (previousPath && previousPath !== uploaded.path) {
+    try {
+      await deleteProfileAvatar(previousPath);
+    } catch (err) {
+      logger.info('Previous avatar cleanup skipped', {
+        userId: user.id,
+        errMessage: err.message,
+      });
+    }
+  }
+
+  logger.info('Owner avatar uploaded', { userId: user.id });
+  const withPhone = await repo.findProfileByUserId(user.id);
+  return repo.toPublicProfile(withPhone, user.phone);
+}
+
+async function removeAvatar(user) {
+  await getOrCreateProfile(user);
+  const current = await repo.findProfileByUserId(user.id);
+  const previousPath = current?.avatar_path || null;
+
+  await repo.updateAvatar(user.id, {
+    avatarPath: null,
+    avatarUrl: null,
+  });
+
+  if (previousPath) {
+    try {
+      await deleteProfileAvatar(previousPath);
+    } catch (err) {
+      logger.info('Avatar storage cleanup skipped', {
+        userId: user.id,
+        errMessage: err.message,
+      });
+    }
+  }
+
+  logger.info('Owner avatar removed', { userId: user.id });
+  const withPhone = await repo.findProfileByUserId(user.id);
+  return repo.toPublicProfile(withPhone, user.phone);
+}
+
 module.exports = {
   getOrCreateProfile,
   patchProfile,
+  uploadAvatar,
+  removeAvatar,
 };

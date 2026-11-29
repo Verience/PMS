@@ -1,6 +1,6 @@
 /**
  * Unit checks that do not need PostgreSQL.
- * Run: node scripts/test-auth-unit.js
+ * Run: node scripts/test/test-auth-unit.js
  */
 const assert = require('assert');
 const { normalizePhone, assertOtpCode } = require('../../src/auth/phone');

@@ -4,24 +4,42 @@
     "slug": "parkar-pms-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./src/assets/logo/splash-icon-pms.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
     },
     "android": {
+      "softwareKeyboardLayoutMode": "pan",
+      "usesCleartextTraffic": true,
       "adaptiveIcon": {
         "backgroundColor": "#E5F4EC",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "foregroundImage": "./src/assets/logo/no-bg-main-icon.png"
       }
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./src/assets/logo/splash-icon-pms.png",
+      "bundler": "metro"
     },
     "plugins": [
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#042C21",
+          "image": "./src/assets/logo/no-bg-green-icon.png",
+          "imageWidth": 200
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "PARKAR needs photo access to upload parking and profile images.",
+          "cameraPermission": "PARKAR needs camera access to take parking and profile photos."
+        }
+      ],
+      "expo-document-picker",
+      "expo-status-bar"
     ]
   }
 }

@@ -65,27 +65,46 @@
 
 ---
 
-## 5. Local ops reminders
+## 5. Deferred from Phase 3 — Parking registration
+
+| Item | Notes | Status |
+|------|-------|--------|
+| Map pin picker / Maps SDK | Manual lat/lng only in first slice | Open |
+| Photo uploads | Not in first onboarding slice | Open |
+| Full amenities set | Deferred | Open |
+| Ownership proof | Deferred | Open |
+| Admin approve → active | First slice shipped — see admin-parking-approval.md | Done |
+| Overnight / special rates | Hourly + daily only | Open |
+| Holidays / temp closures | Simple open/close only | Open |
+| Owner resubmit after reject | Rejected is read-only for now | Open |
+
+**Shipped in first slice:** guided onboarding wizard (web + mobile), draft save, submit to `under_review`, admin approve/reject.
+
+---
+
+## 6. Local ops reminders
 
 | Item | Notes | Status |
 |------|-------|--------|
 | PostgreSQL running before SQL/auth/profile | Windows service may be Stopped | Recurring |
-| `cd server && npm run db:sql` after new SQL | Includes `004_owner_profiles.sql` | Recurring |
+| `cd server && npm run db:sql` after new SQL | Includes through `006_admin_parking_review.sql` | Recurring |
 | Keep API terminal open | Ctrl+C stops server | Recurring |
 
 ---
 
-## 6. Next recommended product work
+## 7. Next recommended product work
 
-1. Apply SQL `004` if not yet (`npm run db:sql`).
-2. **Parking registration (Phase 3)** — next major feature.
+1. Apply SQL through `006` (`npm run db:sql`) with Postgres up; promote a test admin phone.
+2. Map pin picker / photo uploads (remaining Phase 3 deferrals).
 3. When SMS vendor is chosen: replace mock OTP.
 
 ---
 
-## 7. Change history
+## 8. Change history
 
 | Date | Change |
 |------|--------|
 | 2026-07-23 | Created — SMS/DLT + foundation/auth gaps |
 | 2026-07-23 | Owner profile first slice shipped; KYC/bank listed as deferred |
+| 2026-07-23 | Parking onboarding first slice; Phase 3 deferrals listed |
+| 2026-07-23 | Admin parking approval first slice (approve/reject) |

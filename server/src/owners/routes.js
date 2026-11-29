@@ -1,7 +1,13 @@
 const express = require('express');
 const { sendSuccess, asyncHandler } = require('../common');
 const { requireAuth } = require('../auth/middleware');
-const { getOrCreateProfile, patchProfile } = require('./service');
+const { singleImage } = require('../storage');
+const {
+  getOrCreateProfile,
+  patchProfile,
+  uploadAvatar,
+  removeAvatar,
+} = require('./service');
 
 function createOwnersRouter() {
   const router = express.Router();
@@ -21,6 +27,25 @@ function createOwnersRouter() {
     asyncHandler(async (req, res) => {
       const profile = await patchProfile(req.user, req.body || {});
       sendSuccess(res, { profile }, 'Profile saved');
+    }),
+  );
+
+  router.post(
+    '/me/avatar',
+    requireAuth,
+    singleImage('image'),
+    asyncHandler(async (req, res) => {
+      const profile = await uploadAvatar(req.user, req.file);
+      sendSuccess(res, { profile }, 'Avatar updated');
+    }),
+  );
+
+  router.delete(
+    '/me/avatar',
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      const profile = await removeAvatar(req.user);
+      sendSuccess(res, { profile }, 'Avatar removed');
     }),
   );
 

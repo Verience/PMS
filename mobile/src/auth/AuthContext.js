@@ -71,6 +71,10 @@ export function AuthProvider({ children }) {
     setUser(nextUser || null);
   }, []);
 
+  const updateUser = useCallback((patch) => {
+    setUser((prev) => (prev ? { ...prev, ...patch } : prev));
+  }, []);
+
   const signOut = useCallback(async () => {
     try {
       await apiLogout();
@@ -88,9 +92,10 @@ export function AuthProvider({ children }) {
       bootstrapping,
       refreshUser,
       completeLogin,
+      updateUser,
       signOut,
     }),
-    [user, bootstrapping, refreshUser, completeLogin, signOut],
+    [user, bootstrapping, refreshUser, completeLogin, updateUser, signOut],
   );
 
   return (

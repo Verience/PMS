@@ -10,13 +10,13 @@ Owners register locations, set capacity and pricing, manage bookings and walk-in
 
 ## Status
 
-**Phase 1 — Foundation** (scaffold + design tokens; features not yet)
+**Phase 3 — Parking onboarding + admin approval** (first slices)
 
 | Area | State |
 |------|--------|
-| Frontend | React + Vite + JSX web portal (`client/`); Expo mobile companion (`mobile/`) |
-| Backend | Express + JS; `/auth/*`, `/owners/*`, logger, errors, `pg`, SQL files (`server/`) |
-| Auth / bookings / payments | Auth OTP first slice; other features documented only |
+| Frontend | React + Vite + JSX; Tailwind v4 + GSAP; OTP login; parking onboarding; admin review queue (`client/`); Expo mobile (`mobile/`) |
+| Backend | Express + JS; `/auth/*`, `/owners/*`, `/parking/*`, `/admin/*`, logger, errors, `pg`, SQL files (`server/`) |
+| Auth / bookings / payments | Auth OTP + owner profile + parking draft/submit + admin approve/reject; bookings/payments later |
 
 ---
 
@@ -24,7 +24,7 @@ Owners register locations, set capacity and pricing, manage bookings and walk-in
 
 | Layer | Choice |
 |-------|--------|
-| Frontend (web) | React, Vite, JavaScript (JSX) — `client/` |
+| Frontend (web) | React, Vite, JSX, Tailwind v4, GSAP — `client/` |
 | Frontend (mobile) | Expo React Native, JavaScript — `mobile/` |
 | Backend | Node.js, Express, JavaScript |
 | Architecture | Modular monolith (shared backend with Driver App / Admin later) |

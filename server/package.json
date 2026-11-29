@@ -8,15 +8,21 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "db:sql": "node scripts/run-sql.js",
-    "test": "node scripts/test/test-auth-unit.js && node scripts/test/test-auth.js",
+    "admin:create": "node scripts/create-admin.js",
+    "seed:admin-phase2": "node scripts/seed-admin-phase2.js",
+    "seed:admin-phase4": "node scripts/seed-admin-phase4.js",
+    "test": "node scripts/test/test-auth-unit.js && node scripts/test/test-parking-unit.js && node scripts/test/test-auth.js && node scripts/test/test-admin-parking.js",
     "test:auth": "node scripts/test/test-auth.js",
-    "test:unit": "node scripts/test/test-auth-unit.js"
+    "test:unit": "node scripts/test/test-auth-unit.js && node scripts/test/test-parking-unit.js",
+    "test:admin": "node scripts/test/test-admin-parking.js"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",
     "express": "^5.1.0",
+    "multer": "^2.5.0",
     "pg": "^8.22.0"
   }
 }

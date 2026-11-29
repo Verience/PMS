@@ -12,6 +12,15 @@ Canonical documentation tree for humans and AI assistants.
 | [`../memory.md`](../memory.md) | Current project truth |
 | [`../.cursor/rules/`](../.cursor/rules/) | Scoped Cursor project rules |
 
+## Other PARKAR apps
+
+| App | Docs |
+|-----|------|
+| Driver (main app) | [`../../Parkar/doc/`](../../Parkar/doc/) |
+| Admin Dashboard | [`../../Admin/doc/`](../../Admin/doc/) |
+
+PMS still keeps the shipped admin technical slice at [features/admin-parking-approval.md](./features/admin-parking-approval.md).
+
 ## Product docs (legacy location)
 
 Until migrated into this tree, also use:

@@ -1,4 +1,4 @@
-const { withDb } = require('../auth/db');
+const { withDb } = require('../database');
 
 async function findProfileByUserId(userId) {
   return withDb(async (pool) => {
@@ -82,6 +82,21 @@ async function syncUserDisplayName(userId, fullName) {
   });
 }
 
+async function updateAvatar(userId, { avatarPath, avatarUrl }) {
+  return withDb(async (pool) => {
+    const result = await pool.query(
+      `UPDATE pms.owner_profiles SET
+         avatar_path = $2,
+         avatar_url = $3,
+         updated_at = NOW()
+       WHERE user_id = $1
+       RETURNING *`,
+      [userId, avatarPath, avatarUrl],
+    );
+    return result.rows[0] || null;
+  });
+}
+
 function toPublicProfile(row, phone) {
   if (!row) {
     return null;
@@ -98,7 +113,12 @@ function toPublicProfile(row, phone) {
     city: row.city,
     state: row.state,
     pincode: row.pincode,
+    avatarUrl: row.avatar_url || null,
+    avatarPath: row.avatar_path || null,
     profileStatus: row.profile_status,
+    reviewNote: row.review_note || null,
+    reviewedAt: row.reviewed_at || null,
+    reviewedBy: row.reviewed_by || null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -108,6 +128,7 @@ module.exports = {
   findProfileByUserId,
   createEmptyProfile,
   updateProfile,
+  updateAvatar,
   syncUserDisplayName,
   toPublicProfile,
 };

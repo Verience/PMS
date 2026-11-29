@@ -27,29 +27,16 @@ function requireAuth(req, _res, next) {
     .catch(next);
 }
 
-function optionalAuth(req, _res, next) {
-  Promise.resolve()
-    .then(async () => {
-      const token = readSessionToken(req);
-      if (!token) {
-        next();
-        return;
-      }
-      try {
-        req.user = await getUserForToken(token);
-        req.sessionToken = token;
-      } catch (err) {
-        if (!(err instanceof AppError && err.code === 'UNAUTHORIZED')) {
-          throw err;
-        }
-      }
-      next();
-    })
-    .catch(next);
+function requireAdmin(req, _res, next) {
+  if (!req.user || req.user.role !== 'admin') {
+    next(new AppError('FORBIDDEN', 'Admin access required.', 403));
+    return;
+  }
+  next();
 }
 
 module.exports = {
   readSessionToken,
   requireAuth,
-  optionalAuth,
+  requireAdmin,
 };
