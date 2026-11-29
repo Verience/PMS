@@ -24,7 +24,7 @@ function SettingsRow({ title, subtitle, onPress, danger }) {
       activeOpacity={0.85}
       onPress={onPress}
       disabled={!interactive}
-      style={styles.row}
+      style={[styles.row, danger && styles.rowDanger]}
     >
       <View style={styles.rowCopy}>
         <Text style={[styles.rowTitle, danger && styles.rowTitleDanger]}>
@@ -32,7 +32,9 @@ function SettingsRow({ title, subtitle, onPress, danger }) {
         </Text>
         {subtitle ? <Text style={styles.rowSubtitle}>{subtitle}</Text> : null}
       </View>
-      {interactive ? <Text style={styles.chevron}>›</Text> : null}
+      {interactive ? (
+        <Text style={[styles.chevron, danger && styles.chevronDanger]}>›</Text>
+      ) : null}
     </TouchableOpacity>
   );
 }
@@ -58,7 +60,10 @@ export function SettingsScreen({ navigation }) {
   const name =
     (profile?.fullName || user?.displayName || '').trim() || 'Add your name';
   const phone = profile?.phone || user?.phone || 'Owner account';
+  const email = profile?.email || 'No email on file';
   const status = profile?.profileStatus || 'draft';
+  const openProfile = () =>
+    navigation.getParent()?.navigate('Profile') ?? navigation.navigate('Profile');
 
   return (
     <ScreenChrome title="Profile" subtitle="Your account on PARKAR">
@@ -68,18 +73,42 @@ export function SettingsScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.hero}>
-          {profile?.avatarUrl ? (
-            <Image
-              source={{ uri: profile.avatarUrl }}
-              style={styles.avatarImage}
-            />
-          ) : (
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{nameInitials(name)}</Text>
+          <View style={styles.avatarWrap}>
+            <View style={styles.avatarRing}>
+              {profile?.avatarUrl ? (
+                <Image
+                  source={{ uri: profile.avatarUrl }}
+                  style={styles.avatarImage}
+                />
+              ) : (
+                <View style={styles.avatar}>
+                  <Text style={styles.avatarText}>{nameInitials(name)}</Text>
+                </View>
+              )}
             </View>
-          )}
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={openProfile}
+              style={styles.cameraBtn}
+            >
+              <Text style={styles.cameraBtnText}>+</Text>
+            </TouchableOpacity>
+          </View>
           <Text style={styles.heroName}>{name}</Text>
-          <Text style={styles.heroPhone}>{phone}</Text>
+          <View style={styles.infoRow}>
+            <View style={styles.infoCard}>
+              <Text style={styles.infoLabel}>Email</Text>
+              <Text numberOfLines={2} style={styles.infoValue}>
+                {email}
+              </Text>
+            </View>
+            <View style={styles.infoCard}>
+              <Text style={styles.infoLabel}>Phone</Text>
+              <Text numberOfLines={2} style={styles.infoValue}>
+                {phone}
+              </Text>
+            </View>
+          </View>
           <View style={styles.statusChip}>
             <Text style={styles.statusText}>{profileStatusLabel(status)}</Text>
           </View>
@@ -90,13 +119,8 @@ export function SettingsScreen({ navigation }) {
           <SettingsRow
             title="Edit profile"
             subtitle="Name, email, business, and address"
-            onPress={() =>
-              navigation.getParent()?.navigate('Profile') ??
-              navigation.navigate('Profile')
-            }
+            onPress={openProfile}
           />
-          <View style={styles.divider} />
-          <SettingsRow title="Mobile number" subtitle={phone} />
           <View style={styles.divider} />
           <SettingsRow
             title="Application status"
@@ -125,13 +149,22 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingBottom: 120 },
   hero: {
     alignItems: 'center',
-    backgroundColor: colors.white,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: 'rgba(14,59,53,0.08)',
     paddingVertical: 28,
-    paddingHorizontal: 18,
+    paddingHorizontal: 4,
     marginBottom: 22,
+  },
+  avatarWrap: {
+    marginBottom: 14,
+  },
+  avatarRing: {
+    width: 94,
+    height: 94,
+    borderRadius: 47,
+    borderWidth: 1.5,
+    borderColor: 'rgba(14,59,53,0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.4)',
   },
   avatar: {
     width: 84,
@@ -140,19 +173,36 @@ const styles = StyleSheet.create({
     backgroundColor: colors.secondary,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 14,
   },
   avatarImage: {
     width: 84,
     height: 84,
     borderRadius: 42,
     backgroundColor: colors.surfaceMuted,
-    marginBottom: 14,
   },
   avatarText: {
     color: colors.white,
     fontSize: 28,
     fontWeight: '800',
+  },
+  cameraBtn: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.secondary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: colors.surface,
+  },
+  cameraBtnText: {
+    color: colors.white,
+    fontSize: 18,
+    fontWeight: '700',
+    marginTop: -1,
   },
   heroName: {
     fontSize: 22,
@@ -160,10 +210,29 @@ const styles = StyleSheet.create({
     color: colors.secondaryDeep,
     textAlign: 'center',
   },
-  heroPhone: {
-    marginTop: 4,
-    fontSize: 14,
+  infoRow: {
+    width: '100%',
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 14,
+  },
+  infoCard: {
+    flex: 1,
+    backgroundColor: 'rgba(135,141,149,0.1)',
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  infoLabel: {
+    fontSize: 12,
+    fontWeight: '700',
     color: colors.textMuted,
+  },
+  infoValue: {
+    marginTop: 5,
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.secondaryDeep,
   },
   statusChip: {
     marginTop: 12,
@@ -207,6 +276,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
+  rowDanger: {
+    backgroundColor: 'rgba(180,35,24,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(180,35,24,0.35)',
+    borderRadius: 18,
+  },
   rowCopy: { flex: 1 },
   rowTitle: {
     fontSize: 15,
@@ -227,6 +302,9 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: colors.primary,
     marginTop: -2,
+  },
+  chevronDanger: {
+    color: colors.error,
   },
   version: {
     marginTop: 4,

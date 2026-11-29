@@ -25,6 +25,8 @@ import {
   ONBOARDING_STEPS,
   LOCATION_TYPES,
   VEHICLE_OPTIONS,
+  vehicleCapacityFromCounts,
+  vehicleTypesFromCounts,
   emptyParkingForm,
   locationToForm,
   buildStepPayload,
@@ -89,14 +91,20 @@ export function ParkingOnboardingScreen({ navigation, route }) {
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
-  function toggleVehicle(value) {
+  function setVehicleCount(value, nextCount) {
     setForm((prev) => {
-      const has = prev.vehicleTypes.includes(value);
+      const safeCount = Math.max(0, nextCount);
+      const vehicleCounts = {
+        ...prev.vehicleCounts,
+        [value]: safeCount,
+      };
+      const vehicleTypes = vehicleTypesFromCounts(vehicleCounts);
+      const capacity = String(vehicleCapacityFromCounts(vehicleCounts));
       return {
         ...prev,
-        vehicleTypes: has
-          ? prev.vehicleTypes.filter((v) => v !== value)
-          : [...prev.vehicleTypes, value],
+        vehicleCounts,
+        vehicleTypes,
+        capacity,
       };
     });
   }
@@ -132,6 +140,7 @@ export function ParkingOnboardingScreen({ navigation, route }) {
 
   const progress = ((step + 1) / ONBOARDING_STEPS.length) * 100;
   const stepMeta = ONBOARDING_STEPS[step];
+  const totalCapacity = vehicleCapacityFromCounts(form.vehicleCounts);
 
   return (
     <View style={styles.root}>
@@ -197,7 +206,7 @@ export function ParkingOnboardingScreen({ navigation, route }) {
                     submit for review.
                   </Text>
                   <View style={styles.artWrap}>
-                    <EmptyStateArt size="md" />
+                    <EmptyStateArt size="lg" />
                   </View>
                 </View>
               ) : null}
@@ -214,6 +223,7 @@ export function ParkingOnboardingScreen({ navigation, route }) {
                     onChangeText={(v) => updateField('name', v)}
                     placeholder="e.g. Green Lane Covered Lot"
                     editable={!busy}
+                    inputStyle={styles.fieldInput}
                   />
                   <Text style={styles.label}>Location type</Text>
                   <View style={styles.chips}>
@@ -241,12 +251,14 @@ export function ParkingOnboardingScreen({ navigation, route }) {
                     value={form.addressLine1}
                     onChangeText={(v) => updateField('addressLine1', v)}
                     editable={!busy}
+                    inputStyle={styles.fieldInput}
                   />
                   <Field
                     label="Landmark"
                     value={form.landmark}
                     onChangeText={(v) => updateField('landmark', v)}
                     editable={!busy}
+                    inputStyle={styles.fieldInput}
                   />
                   <View style={styles.twoCol}>
                     <View style={styles.col}>
@@ -257,6 +269,7 @@ export function ParkingOnboardingScreen({ navigation, route }) {
                         keyboardType="decimal-pad"
                         placeholder="28.61"
                         editable={!busy}
+                        inputStyle={styles.fieldInput}
                       />
                     </View>
                     <View style={styles.col}>
@@ -267,6 +280,7 @@ export function ParkingOnboardingScreen({ navigation, route }) {
                         keyboardType="decimal-pad"
                         placeholder="77.20"
                         editable={!busy}
+                        inputStyle={styles.fieldInput}
                       />
                     </View>
                   </View>
@@ -279,13 +293,13 @@ export function ParkingOnboardingScreen({ navigation, route }) {
                   <Text style={styles.lead}>
                     Capacity and which vehicles you accept.
                   </Text>
-                  <Field
-                    label="Capacity (spots)"
-                    value={form.capacity}
-                    onChangeText={(v) => updateField('capacity', v)}
-                    keyboardType="number-pad"
-                    editable={!busy}
-                  />
+                  <View style={styles.capacityCard}>
+                    <Text style={styles.capacityLabel}>Total capacity</Text>
+                    <Text style={styles.capacityValue}>{totalCapacity || '0'}</Text>
+                    <Text style={styles.capacityHint}>
+                      Total spots update automatically from vehicle quantities.
+                    </Text>
+                  </View>
                   <TouchableOpacity
                     activeOpacity={0.85}
                     disabled={busy}
@@ -305,14 +319,26 @@ export function ParkingOnboardingScreen({ navigation, route }) {
                     <Text style={styles.checkLabel}>Covered parking</Text>
                   </TouchableOpacity>
                   <Text style={styles.label}>Vehicle types</Text>
-                  <View style={styles.chips}>
+                  <View style={styles.vehicleGrid}>
                     {VEHICLE_OPTIONS.map((opt) => (
-                      <Chip
+                      <VehicleCard
                         key={opt.value}
                         label={opt.label}
-                        active={form.vehicleTypes.includes(opt.value)}
+                        count={Number(form.vehicleCounts?.[opt.value] || 0)}
                         disabled={busy}
-                        onPress={() => toggleVehicle(opt.value)}
+                        onAdd={() => setVehicleCount(opt.value, 1)}
+                        onDecrease={() =>
+                          setVehicleCount(
+                            opt.value,
+                            Number(form.vehicleCounts?.[opt.value] || 0) - 1,
+                          )
+                        }
+                        onIncrease={() =>
+                          setVehicleCount(
+                            opt.value,
+                            Number(form.vehicleCounts?.[opt.value] || 0) + 1,
+                          )
+                        }
                       />
                     ))}
                   </View>
@@ -333,6 +359,7 @@ export function ParkingOnboardingScreen({ navigation, route }) {
                         onChangeText={(v) => updateField('priceHourly', v)}
                         keyboardType="decimal-pad"
                         editable={!busy}
+                        inputStyle={styles.fieldInput}
                       />
                     </View>
                     <View style={styles.col}>
@@ -342,6 +369,7 @@ export function ParkingOnboardingScreen({ navigation, route }) {
                         onChangeText={(v) => updateField('priceDaily', v)}
                         keyboardType="decimal-pad"
                         editable={!busy}
+                        inputStyle={styles.fieldInput}
                       />
                     </View>
                   </View>
@@ -353,6 +381,7 @@ export function ParkingOnboardingScreen({ navigation, route }) {
                         onChangeText={(v) => updateField('openTime', v)}
                         placeholder="08:00"
                         editable={!busy}
+                        inputStyle={styles.fieldInput}
                       />
                     </View>
                     <View style={styles.col}>
@@ -362,6 +391,7 @@ export function ParkingOnboardingScreen({ navigation, route }) {
                         onChangeText={(v) => updateField('closeTime', v)}
                         placeholder="22:00"
                         editable={!busy}
+                        inputStyle={styles.fieldInput}
                       />
                     </View>
                   </View>
@@ -402,7 +432,14 @@ export function ParkingOnboardingScreen({ navigation, route }) {
                       label="Vehicles"
                       value={
                         form.vehicleTypes.length
-                          ? form.vehicleTypes.join(', ')
+                          ? VEHICLE_OPTIONS.filter((opt) =>
+                              form.vehicleTypes.includes(opt.value),
+                            )
+                              .map(
+                                (opt) =>
+                                  `${form.vehicleCounts?.[opt.value] || 0} ${opt.label}`,
+                              )
+                              .join(', ')
                           : '—'
                       }
                     />
@@ -495,6 +532,62 @@ function Chip({ label, active, onPress, disabled }) {
   );
 }
 
+function VehicleCard({
+  label,
+  count,
+  disabled,
+  onAdd,
+  onDecrease,
+  onIncrease,
+}) {
+  const selected = count > 0;
+  const marker = label.charAt(0).toUpperCase();
+
+  return (
+    <View style={[styles.vehicleCard, selected && styles.vehicleCardOn]}>
+      <Text style={styles.vehicleLabel}>{label}</Text>
+      {selected ? (
+        <View style={styles.vehicleControls}>
+          <TouchableOpacity
+            activeOpacity={0.85}
+            disabled={disabled}
+            onPress={onDecrease}
+            style={[styles.vehicleStepBtn, disabled && styles.dim]}
+          >
+            <Text style={styles.vehicleStepText}>-</Text>
+          </TouchableOpacity>
+          <View style={styles.vehicleMarker}>
+            <Text style={styles.vehicleMarkerText}>{marker}</Text>
+          </View>
+          <Text style={styles.vehicleCount}>{count}</Text>
+          <TouchableOpacity
+            activeOpacity={0.85}
+            disabled={disabled}
+            onPress={onIncrease}
+            style={[styles.vehicleStepBtn, disabled && styles.dim]}
+          >
+            <Text style={styles.vehicleStepText}>+</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <View style={styles.vehicleAddRow}>
+          <View style={styles.vehicleMarker}>
+            <Text style={styles.vehicleMarkerText}>{marker}</Text>
+          </View>
+          <TouchableOpacity
+            activeOpacity={0.85}
+            disabled={disabled}
+            onPress={onAdd}
+            style={[styles.vehicleAddBtn, disabled && styles.dim]}
+          >
+            <Text style={styles.vehicleAddText}>Add</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+    </View>
+  );
+}
+
 function PrimaryBtn({ label, onPress, busy }) {
   return (
     <TouchableOpacity
@@ -544,8 +637,8 @@ const styles = StyleSheet.create({
   },
   topBar: {
     paddingHorizontal: 20,
-    paddingTop: 6,
-    paddingBottom: 10,
+    paddingTop: 10,
+    paddingBottom: 14,
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -563,7 +656,7 @@ const styles = StyleSheet.create({
   topTitle: {
     flex: 1,
     textAlign: 'center',
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '700',
     color: colors.secondaryDeep,
   },
@@ -576,6 +669,7 @@ const styles = StyleSheet.create({
   },
   progressTrack: {
     marginHorizontal: 20,
+    marginTop: 2,
     height: 4,
     borderRadius: 999,
     backgroundColor: 'rgba(14,59,53,0.1)',
@@ -587,8 +681,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   progressCaption: {
-    marginTop: 8,
-    marginBottom: 4,
+    marginTop: 10,
+    marginBottom: 8,
     marginHorizontal: 20,
     fontSize: 12,
     fontWeight: '600',
@@ -604,7 +698,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingTop: 12,
+    paddingTop: 14,
     paddingBottom: 24,
   },
   block: {
@@ -617,14 +711,18 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   lead: {
-    marginTop: -4,
-    fontSize: 14,
-    lineHeight: 21,
-    color: colors.textMuted,
+    marginTop: -2,
+    marginBottom: 4,
+    fontSize: 16,
+    lineHeight: 23,
+    color: '#6F757C',
   },
   artWrap: {
-    marginTop: 8,
-    marginBottom: 4,
+    marginTop: 18,
+    marginBottom: 20,
+    minHeight: 250,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   label: {
     fontSize: 13,
@@ -634,22 +732,22 @@ const styles = StyleSheet.create({
   chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: 10,
   },
   chip: {
     borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
     backgroundColor: colors.white,
     borderWidth: 1,
-    borderColor: 'rgba(14,59,53,0.14)',
+    borderColor: 'rgba(14,59,53,0.18)',
   },
   chipOn: {
     backgroundColor: colors.secondary,
     borderColor: colors.secondary,
   },
   chipText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: colors.secondary,
   },
@@ -691,6 +789,114 @@ const styles = StyleSheet.create({
   checkLabel: {
     fontSize: 15,
     fontWeight: '600',
+    color: colors.secondaryDeep,
+  },
+  fieldInput: {
+    fontSize: 17,
+  },
+  capacityCard: {
+    borderRadius: 18,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: 'rgba(14,59,53,0.08)',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  capacityLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.textMuted,
+  },
+  capacityValue: {
+    marginTop: 4,
+    fontSize: 28,
+    fontWeight: '800',
+    color: colors.secondaryDeep,
+  },
+  capacityHint: {
+    marginTop: 4,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.textMuted,
+  },
+  vehicleGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  vehicleCard: {
+    width: '48%',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(14,59,53,0.12)',
+    backgroundColor: colors.white,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    gap: 12,
+  },
+  vehicleCardOn: {
+    borderColor: 'rgba(14,59,53,0.2)',
+    backgroundColor: 'rgba(229,244,236,0.65)',
+  },
+  vehicleLabel: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.secondaryDeep,
+  },
+  vehicleAddRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  vehicleControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  vehicleMarker: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  vehicleMarkerText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: colors.secondary,
+  },
+  vehicleAddBtn: {
+    backgroundColor: '#1D6A58',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  vehicleAddText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.white,
+  },
+  vehicleStepBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  vehicleStepText: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.secondaryDeep,
+  },
+  vehicleCount: {
+    minWidth: 18,
+    textAlign: 'center',
+    fontSize: 16,
+    fontWeight: '800',
     color: colors.secondaryDeep,
   },
   summary: {
@@ -746,7 +952,7 @@ const styles = StyleSheet.create({
   primaryBtn: {
     minHeight: 50,
     borderRadius: 12,
-    backgroundColor: colors.primary,
+    backgroundColor: '#2C9A6E',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 16,

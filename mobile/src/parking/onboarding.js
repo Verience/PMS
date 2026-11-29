@@ -21,6 +21,57 @@ export const VEHICLE_OPTIONS = [
   { value: 'commercial', label: 'Commercial' },
 ];
 
+export function createEmptyVehicleCounts() {
+  return VEHICLE_OPTIONS.reduce((acc, option) => {
+    acc[option.value] = 0;
+    return acc;
+  }, {});
+}
+
+export function deriveVehicleCounts(vehicleTypes, capacity) {
+  const counts = createEmptyVehicleCounts();
+  const selected = Array.isArray(vehicleTypes)
+    ? vehicleTypes.filter((value) => counts[value] !== undefined)
+    : [];
+  if (!selected.length) {
+    return counts;
+  }
+
+  const totalCapacity = Number(capacity);
+  if (!Number.isFinite(totalCapacity) || totalCapacity <= 0) {
+    selected.forEach((value) => {
+      counts[value] = 1;
+    });
+    return counts;
+  }
+
+  const wholeCapacity = Math.max(1, Math.floor(totalCapacity));
+  const base = Math.floor(wholeCapacity / selected.length);
+  const remainder = wholeCapacity % selected.length;
+
+  selected.forEach((value, index) => {
+    counts[value] = base + (index < remainder ? 1 : 0);
+  });
+
+  if (selected.every((value) => counts[value] === 0)) {
+    counts[selected[0]] = wholeCapacity;
+  }
+
+  return counts;
+}
+
+export function vehicleTypesFromCounts(vehicleCounts) {
+  return VEHICLE_OPTIONS.filter((option) => Number(vehicleCounts?.[option.value] || 0) > 0)
+    .map((option) => option.value);
+}
+
+export function vehicleCapacityFromCounts(vehicleCounts) {
+  return VEHICLE_OPTIONS.reduce(
+    (total, option) => total + Math.max(0, Number(vehicleCounts?.[option.value] || 0)),
+    0,
+  );
+}
+
 export function emptyParkingForm() {
   return {
     name: '',
@@ -32,6 +83,7 @@ export function emptyParkingForm() {
     capacity: '',
     covered: false,
     vehicleTypes: [],
+    vehicleCounts: createEmptyVehicleCounts(),
     priceHourly: '',
     priceDaily: '',
     openTime: '08:00',
@@ -61,6 +113,7 @@ export function locationToForm(location) {
     vehicleTypes: Array.isArray(location?.vehicleTypes)
       ? [...location.vehicleTypes]
       : [],
+    vehicleCounts: deriveVehicleCounts(location?.vehicleTypes, location?.capacity),
     priceHourly:
       location?.priceHourly !== null && location?.priceHourly !== undefined
         ? String(location.priceHourly)

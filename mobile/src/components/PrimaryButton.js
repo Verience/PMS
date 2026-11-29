@@ -18,7 +18,7 @@ export function PrimaryButton({
         minHeight: 54,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#34B17F',
+        backgroundColor: '#2C9A6E',
         borderRadius: 14,
         paddingVertical: 14,
         paddingHorizontal: 16,

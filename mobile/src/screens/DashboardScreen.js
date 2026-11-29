@@ -74,6 +74,12 @@ function avatarLetter(user) {
   return 'P';
 }
 
+function formatDisplayName(name) {
+  const trimmed = String(name || '').trim();
+  if (!trimmed) return '';
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
+}
+
 function StatusChip({ status }) {
   const meta = STATUS_META[status] || STATUS_META.draft;
   return (
@@ -91,6 +97,23 @@ function StatCell({ value, label, icon }) {
       </View>
       <Text style={styles.statValue}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
+function StatusStatCard({ value, label, icon, tone }) {
+  return (
+    <View
+      style={[
+        styles.statusCard,
+        tone === 'review'
+          ? styles.statusCardReview
+          : tone === 'draft'
+            ? styles.statusCardDraft
+            : null,
+      ]}
+    >
+      <StatCell value={value} label={label} icon={icon} />
     </View>
   );
 }
@@ -116,6 +139,8 @@ function ShortcutTile({ title, subtitle, icon, onPress, disabled }) {
 
 function LocationRow({ location, onPress }) {
   const title = location.name || 'Untitled draft';
+  const placeSource = (location.addressLine1 || title || 'P').trim();
+  const placeInitial = placeSource.charAt(0).toUpperCase() || 'P';
   const detail =
     location.status === 'draft'
       ? `Step ${location.onboardingStep ?? 0} of 5`
@@ -131,33 +156,40 @@ function LocationRow({ location, onPress }) {
       accessibilityRole="button"
       style={styles.locationRow}
     >
-      <View style={styles.locationTop}>
-        <View style={styles.locationCopy}>
-          <Text numberOfLines={1} style={styles.locationTitle}>
-            {title}
-          </Text>
-          <Text numberOfLines={2} style={styles.locationDetail}>
-            {detail}
-          </Text>
+      <View style={styles.locationInner}>
+        <View style={styles.locationThumb}>
+          <Text style={styles.locationThumbText}>{placeInitial}</Text>
         </View>
-        <StatusChip status={location.status} />
+        <View style={styles.locationMain}>
+          <View style={styles.locationTop}>
+            <View style={styles.locationCopy}>
+              <Text numberOfLines={1} style={styles.locationTitle}>
+                {title}
+              </Text>
+              <Text numberOfLines={2} style={styles.locationDetail}>
+                {detail}
+              </Text>
+            </View>
+            <StatusChip status={location.status} />
+          </View>
+          {location.status === 'draft' ||
+          location.status === 'rejected' ||
+          location.status === 'need_more_documents' ||
+          location.status === 'active' ||
+          location.status === 'approved' ? (
+            <View style={styles.continuePill}>
+              <Text style={styles.continuePillText}>
+                {location.status === 'draft'
+                  ? 'Continue setup'
+                  : location.status === 'active' || location.status === 'approved'
+                    ? 'Manage'
+                    : 'Fix and resubmit'}
+              </Text>
+              <Text style={styles.continuePillArrow}>→</Text>
+            </View>
+          ) : null}
+        </View>
       </View>
-      {location.status === 'draft' ||
-      location.status === 'rejected' ||
-      location.status === 'need_more_documents' ||
-      location.status === 'active' ||
-      location.status === 'approved' ? (
-        <View style={styles.continuePill}>
-          <Text style={styles.continuePillText}>
-            {location.status === 'draft'
-              ? 'Continue setup'
-              : location.status === 'active' || location.status === 'approved'
-                ? 'Manage'
-                : 'Fix and resubmit'}
-          </Text>
-          <Text style={styles.continuePillArrow}>→</Text>
-        </View>
-      ) : null}
     </TouchableOpacity>
   );
 }
@@ -201,7 +233,7 @@ export function DashboardScreen({ navigation }) {
   const recent = useMemo(() => locations.slice(0, 4), [locations]);
   const greeting = greetingForHour(new Date().getHours());
   const ownerName = (user?.displayName || '').trim();
-  const firstName = ownerName.split(/\s+/)[0] || '';
+  const firstName = formatDisplayName(ownerName.split(/\s+/)[0] || '');
   const initial = avatarLetter(user);
   const hasLocations = locations.length > 0;
 
@@ -301,9 +333,6 @@ export function DashboardScreen({ navigation }) {
                   {firstName ? `${greeting}, ${firstName}` : greeting}
                 </Text>
                 <Text style={styles.welcomeTitle}>Your Parking Hub</Text>
-                <Text style={styles.welcomePhone}>
-                  {user?.phone || 'Owner account'}
-                </Text>
               </View>
               <Image
                 source={heroParking}
@@ -332,16 +361,20 @@ export function DashboardScreen({ navigation }) {
 
             <Animated.View
               entering={FadeInDown.duration(340)}
-              style={styles.statsCard}
+              style={styles.statsRow}
             >
-              <StatCell value={stats.live} label="Live" icon="live" />
-              <View style={styles.statDivider} />
-              <StatCell value={stats.review} label="In review" icon="review" />
-              <View style={styles.statDivider} />
-              <StatCell
+              <StatusStatCard value={stats.live} label="Live" icon="live" tone="live" />
+              <StatusStatCard
+                value={stats.review}
+                label="In review"
+                icon="review"
+                tone="review"
+              />
+              <StatusStatCard
                 value={stats.draft}
                 label="Drafts"
                 icon="addParking"
+                tone="draft"
               />
             </Animated.View>
 
@@ -546,17 +579,11 @@ const styles = StyleSheet.create({
   },
   welcomeTitle: {
     marginTop: 2,
-    color: colors.secondaryDeep,
-    fontSize: 28,
-    fontWeight: '700',
-    letterSpacing: -0.5,
-    lineHeight: 34,
-  },
-  welcomePhone: {
-    marginTop: 10,
     color: colors.textMuted,
-    fontSize: 14,
-    fontWeight: '500',
+    fontSize: 22,
+    fontWeight: '600',
+    letterSpacing: -0.2,
+    lineHeight: 28,
   },
   heroImage: {
     width: 104,
@@ -564,17 +591,27 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     backgroundColor: colors.surfaceMuted,
   },
-  statsCard: {
+  statsRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  statusCard: {
+    flex: 1,
     backgroundColor: colors.white,
     borderRadius: 24,
     paddingVertical: 16,
     paddingHorizontal: 6,
-    flexDirection: 'row',
     shadowColor: colors.secondaryDeep,
     shadowOpacity: 0.07,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
     elevation: 3,
+  },
+  statusCardReview: {
+    backgroundColor: 'rgba(253,202,94,0.24)',
+  },
+  statusCardDraft: {
+    backgroundColor: 'rgba(135,141,149,0.12)',
   },
   statCell: {
     flex: 1,
@@ -599,11 +636,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '500',
     color: colors.textMuted,
-  },
-  statDivider: {
-    width: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(135,141,149,0.28)',
-    marginVertical: 10,
   },
   ctaCard: {
     marginTop: 14,
@@ -634,7 +666,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   ctaButton: {
-    marginTop: 16,
+    marginTop: 10,
     alignSelf: 'flex-start',
     backgroundColor: colors.white,
     borderRadius: 999,
@@ -784,6 +816,27 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
     elevation: 1,
+  },
+  locationInner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  locationThumb: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  locationThumbText: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.secondary,
+  },
+  locationMain: {
+    flex: 1,
   },
   locationTop: {
     flexDirection: 'row',

@@ -13,15 +13,18 @@ export function Field({
   autoCapitalize = 'sentences',
   secureTextEntry,
   hint,
+  inputStyle,
+  labelStyle,
+  containerStyle,
 }) {
   return (
-    <View style={{ gap: 7 }}>
+    <View style={[{ gap: 7 }, containerStyle]}>
       <Text
-        style={{
+        style={[{
           fontSize: 13,
           fontWeight: '600',
           color: colors.secondaryDeep,
-        }}
+        }, labelStyle]}
       >
         {label}
       </Text>
@@ -41,7 +44,7 @@ export function Field({
         autoComplete={autoComplete}
         autoCapitalize={autoCapitalize}
         secureTextEntry={secureTextEntry}
-        style={{
+        style={[{
           borderWidth: 1,
           borderColor: 'rgba(14,59,53,0.12)',
           backgroundColor: colors.white,
@@ -50,7 +53,7 @@ export function Field({
           paddingVertical: 13,
           fontSize: 15,
           color: colors.secondaryDeep,
-        }}
+        }, inputStyle]}
       />
     </View>
   );
